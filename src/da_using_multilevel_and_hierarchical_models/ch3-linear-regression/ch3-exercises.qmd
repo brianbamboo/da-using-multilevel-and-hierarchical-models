@@ -1,15 +1,209 @@
 ---
-title: "My Workbook"
+title: "Chapter 3 - Linear regression: the basics"
 output: html_document
+knitr:
+  opts_chunk:
+    out.width: "\\linewidth"
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk\$set(echo = TRUE)
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_knit$set(root.dir = "~/Development/da-using-mulitlevel-and-hierarchical-models/src/da_using_multilevel_and_hierarchical_models/")
 ```
 
-## Section 1
+# Setup
 
-Write your text here, then run the code chunk below:
+*Monday, 2026-11-30*
+
+So I'm taking an intentional sabbatical over the next few months or so, and one of my goals is to make my way through the book Data Analysis Using Regression and Hierarchical Models by Gelman and Hill. I've had this book for 6 years (can you believe I actually purchased this book in 2018 when I was actually *still in grad school*)? But I've never actually worked through the whole book, so I'm doing so now.
+
+8 years later, so much has changed. Macbooks no longer run on Intel chips (hello Mac Silicon!) which has caused me a host of problems when trying to set this notebook up. Also, R Markdown files are (apparently) replaced by a newer, shiner version called Quarto. It's on my backlog to better understand the actual differences between RMarkdown and Quarto, but for now, I'm just recapping what I went through to get this setup.
+
+I'm running this notebook on a Macbook Pro 16-inch (Apple M5 Pro - Mar 2026) which I've just upgraded to from my older 2019 Intel-based Macbook. I have my development environment set up in VSCode:
+
+- `starship` configured for a pretty shell prompt
+
+- `uv` for environment, project, package management
+
+- Python 3.12.16 (for now)
+
+- I also installed the R and Quarto extensions so I can work through the workbook in its native language, R, for now.
+
+I'm going start off with Chapter 3 - Linear regression: the basics.
+
+The way that I'm going to work through the book for now is to *start with the exercises*, and then after the exercises are complete, I'll go back and review the content, and then after each chapter, I'm going to draft a short write-up on the key points in the chapter.
+
+I'll be completing the exercises in a Quarto workbook to start and then, as time allows, I'll reproduce the same in Python (likely via a Jupyter notebook).
+
+# Motivation
+
+Y'all, I'm going to start off by noting that I don't think I've opened a Markdown file in earnest in years.
+
+I was recently laid off from my role as a Senior Analytics Engineer at Netflix, and while my initial gut reaction was to apply for jobs immediately and start the next thing, during that whole process I found myself feeling a gut sense of dread.
+
+At first I didn't understand why, but after some deeper reflection, I realized that I was actually burnt out - specifically, burnt out from only producing and producing and not really doing anything that I was truly excited about.
+
+> Side note: I think that at some point, *that's just capitalism* (and that's OK!). But I've also learned that at the same time, capitalism isn't going to stop just so I can do the things that I want to do.
+>
+> I'm really inspired by folks that can balance the demands of performing well in a high-pressure work environment *and* learning enough to fill their intellectual cup at the same, but *that's not me*. When I'm in a work environment, I find that *nearly all my energy* is expended on producing - how I can produce work that makes the team better and that helps facilitate the work of those around me?
+>
+> While it's totally legit to find ways to learn on the job, I find that often the types of things you can learn *are* constrained in scope by the type of work you're working on. While I'm on a risk and fraud team, I'm not really going to be spending massive amounts of time each week studying Bayesian models, for example. While I'm on a product-development focused team, I'm not going to be spending a ton of effort on constrained optimization.
+>
+> And when I'm working 50 hours a week, I'm sure as heck not going to be able spend all my time after work hours studying - I just don't have the mental capacity for all of that. So there's just not a lot of bandwidth I had in my past few roles to focus on learning for the sake of learning.
+
+I realized that in between all of the producing and producing and producing, I was just investing at least 1/3 of my waking hours on work that benefited a company and paid my bills, but didn't give me anything more than that. In addition, I often found the mental load of working in my past few roles to make it so that I didn't have enough energy to do everything I wanted to do outside of work with full energy (which included going to the gym and reading among other hobbies).
+
+And I don't think I was ever really honest with myself about the burnout and resentment towards working that it built within myself. Furthermore, I don't think I was ever really honest with myself how much of that was *due to my own choices.*
+
+So I'm taking accountability.
+
+I spent a lot of time *talking* about the value of prioritizing *life* over work, and I think this is the first time I'm going to put my money where my mouth is (literally) by investing in myself and my own personal growth and make sure that *my* cup is filled before I start looking for work again. I want to make sure that when I resume my job search, I feel like I've accomplished some of my personal goals that I've been putting off for a while with regards to my interests (both physical and intellectual) and enter the workforce with an attitude of excitement and optimism.
+
+Anyway, that's enough on that for now. I'll probably reflect independently on the decision to take an intentional break separately, in another post, somewhere else, but I wanted to share this initial reflection as I embark on this journey.
+
+# Checklist
+
+# Exercises
+
+1.  The folder `pyth` contains outcome $y$ and inputs $x_1, x_2$ for 40 data points, with a further 20 points with the inputs but no observed outcome. Save the file to your working directory and read it into R using the `read.table()` function.
+
+    a.  Use R to fit a linear regression model predicting $y$ from $x_1, x_2$, using the first 40 data points in the file. Summarize the inferences and check the fit of your model.
+
+```{r}
+library(ggplot2)
+library(patchwork)
+library(arm)
+
+# Read data
+df <- read.table("./data/pyth/exercise2.1.dat", header=TRUE)
+
+# Display first few rows
+head(df)
+```
+
+```{r}
+# Get the shape of df
+dim(df)
+```
+
+```{r}
+# Split into train, test (40+20)
+train <- df[1:40,]
+test <- df[41:60,]
+```
+
+```{r}
+# Fit the regression and display the summary
+reg <- lm(y ~ x1 + x2, data=train)
+summary(reg)
+```
+
+```{r}
+# Predict y for the test dataset
+test_preds <- predict(reg, newdata=test, interval="prediction", level=0.95)
+```
+
+    b.  Display the estimated model graphically as in Figure 3.2.
+    
+    First, we can plot the univariate regressions.
+
+```{r}
+# Plot univariate regression two ways:
+# 1. Using geom_smooth()
+# 2. By extracting the coefficients from univariate regression
+
+reg1 <- lm(y ~ x1, data = train)
+reg2 <- lm(y ~ x2, data = train)
+
+p1 <- ggplot(data = train, aes(x = x1, y = y)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE, color = "blue", linewidth = 2) +
+  geom_abline(
+    intercept = coef(reg1)["(Intercept)"],
+    slope = coef(reg1)["x1"],
+    color = "red",
+    linetype = "dashed",
+    linewidth = 1
+  )
+
+p2 <- ggplot(data = train, aes(x = x2, y = y)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = FALSE, color = "blue", linewidth = 2) +
+  geom_abline(
+    intercept = coef(reg2)["(Intercept)"],
+    slope = coef(reg2)["x2"],
+    color = "red",
+    linetype = "dashed",
+    linewidth = 1
+  )
+
+p1 + p2
+```
+    Okay, but note that this isn't exactly what we have, which is a multivariate regression. While `ggplot2` doesn't support 3D plots natively, what we can do it plot the univariate predictor plots for each of the input variables while holding the other predictors at their average values. I'm going to plot these following the code in the chapter, which does something interesting.
+    
+    What it does is it first simulates the values of the $\beta$ coefficients themselves by using the `sim` function. 
+    
+> What does the `sim` function do?
+>
+> Test
+>
+> Test
+>
+> Test
+
+    After simulating the values of beta, it uses the *simulated* values of beta, multiplies them against the input predictors while fixing `x1` and `x2` at their average values. This gives us a *matrix* of `y` value using the *simulated* values of beta.
+    
+> Why use the simulated values of beta?
+>
+> Test
+>
+> Test
+>
+> Test
+
+  I have no idea. So what we're going to do is plot two things in order to compare them:
+  
+  * First, we're going to plot `y` against `x1` holding `x2` at its mean value using the computed regression coefficients.
+  * Then, we're going to plot `y` against `x1` holding `x2` at its mean value using the simulated regression coefficients.
+  
+  Ah, just in describing it I understand why we're using the simulated regression coefficients. Because the simulated regression coefficients give us many values of $y$, in our plot we're able to plot the mean $y$ curve with uncertainty represented. I'll show you what I mean by that. 
+  
+  
+```{r}
+reg.sims <- sim(reg)
+
+# Extract the true beta and simulated beta values
+beta.hat <- coef(reg)
+beta.sims <- reg.sims@coef
+
+# Fix x1 and x2 at average
+p3 <- wrap_elements(~ {curve(cbind(1, x, mean(train$x2)) %*% beta.sims[1,])})
+p4 <- wrap_elements(~ {curve(cbind(1, mean(train$x1), x) %*% beta.sims[1,])})
+p3 + p4
+```
+
+```{r}
+Oneline <- function (beta) {curve(beta[,"(Intercept)"] + beta["x1"] * x, add=TRUE, col="gray")}
+```
+
+```{r}
+
+```
+
+
+
+```{r}
+
+
+apply(coef(sims_x1), 1, Oneline)
+```
+
+    b.  Make a residual plot for this model. Do the assumptions appear to be met?
+    
+```{r}
+```
+
+    c.  Make predictions for the remaining 20 data points in the file. How confident do you feel about these predictions?
 
 ```{r}
 summary(cars)
