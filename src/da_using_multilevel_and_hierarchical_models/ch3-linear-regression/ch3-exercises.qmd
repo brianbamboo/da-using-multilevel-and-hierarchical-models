@@ -5,6 +5,9 @@ execute:
   out-width: "100%"
   fig-width: 20
   fig-height: 5
+format:
+  html:
+    fontsize: 0.9em
 ---
 
 ```{r setup, include=FALSE}
@@ -70,12 +73,13 @@ Anyway, that's enough on that for now. I'll probably reflect independently on th
 
 # Checklist
 - [ ] Exercise 1
-- [ ] Exercise 2
-- [ ] Exercise 3
+- [x] Exercise 2
+- [x] Exercise 3
 - [ ] Exercise 4
 - [ ] Exercise 5
 - [ ] Clean up content
 - [ ] Clean up styling
+- [ ] Read chapter
 - [ ] Write up Medium post summarizing key takeaways
 :::
 
@@ -383,7 +387,8 @@ As a reminder, residual plots help us check a few things:
 Looking at the residuals plots, we note the following with regards to the 4 points above:
 
 * The linearity assumption seems to be appropriate for the most part - the residual plots do not exhibit a strong indication of a non-linear pattern.
-* The independence of errors assumption appears to be satisfied for the most part - there does not appear to be serious autocorrelation (residuals with the same sign running in an obvious wave) or negative serial correlation (alternating residual signs). Residuals also appear relatively random.
+* The independence of errors assumption appears to be satisfied for the most part - there does not appear to be serious autocorrelation (residuals with the same sign running in an obvious wave) or negative serial correlation (alternating residual signs). Residuals also appear relatively random
+* *Note*: We do not expect to see an autocorrelation pattern, really, because none of the x-axes we used are time axes, But what is more important is that none of the plots exhibit a systematic dependence on the x-axis, for both outcome + predictor plots.
 * The homoscedasticity of errors assumption also appears to be satisfied for the most part - residuals also look relatively homoscedastic (distribution range is relatively constant across all charts from left to right).
 * There is potentially one outlier that sits beyond the 2 standard deviation bands.
 * There do not appear to be any obvious high-leverage observations in our training dataset.
@@ -440,17 +445,41 @@ Meaning that the 2-sd band (95% of predicted fall within 2 standard deviations) 
 $$\hat{\sigma} \approx \frac{\ln{1.1}}{2} \approx 0.04765509$$
 Or, if we want to use the 1.96 sd rule-of-thumb for more accuracy:
 $$\hat{\sigma} \approx \frac{\ln{1.1}}{1.96} \approx 0.04862764$$
-**Note:** we know that `factor of 1.1` refers to `1.1 * earnings` *and not* `1.1 * ln(earnings)` because only the former formulation produces a symmetric prediction interval with length `2*\ln(1.1)` when converted to the log scale. If the statement were interpreted any other way, it would produce an asymmetric prediction interval which would be inconsistent with the model we're looking at.
+**Note:** we know that `factor of 1.1` refers to `1.1 * earnings` *and not* `1.1 * ln(earnings)` because only the former formulation produces a symmetric prediction interval with length `2*ln(1.1)` when converted to the log scale. If the statement were interpreted any other way, it would produce an asymmetric prediction interval which would be inconsistent with the model we're looking at.
 
 ::: {.callout-note appearance="minimal"}
 **b.**  Suppose the standard deviation of log heights is 5% in this population. What, then, is the $R^2$ of the regression model described here?
 :::
 
-As a reminder, R^2 is the 
+As a reminder, $R^2$ is classically defined as $1 - \frac{SS_{\text{error}}}{SS_{\text{total}}}$. 
+
+Since the standard deviation of log heights is 5% and this is a single-predictor model *(and only because it is a single-predictor model)*, we have all the information we need to calculate the **explained variance**, $\text{Var}(\hat{y})$:
+$$\text{Var}(\hat{y}) = \beta_1^2 \cdot \text{Var}(\ln\text{height})$$
+$$= 0.8^2 * 0.05^2 = 0.0016$$
+Then, computing $R^2$ is straightforward:
+
+$$R^2 =  \frac{\text{Var}(\hat{y})}{\text{Var}(\hat{y})+\hat{\sigma}^2}=\frac{0.0016}{0.0016 + (0.0486)^2}=40.3\%$$
+
+**Note**: there's actually a nuance here that I glossed over: while the classic formula for $R^2$ is $1-\frac{SS_{error}}{SS_{total}}$, Gelman and Hill use a variance-based formulation, which I switched to above:
+$$\frac{\text{Var}(\hat{y})}{\text{Var}(\hat{y})+\hat{\sigma}^2}$$
+
+*Why use the variance-based formulation?*
+
+We use the variance-based formulation for a few reasons:
+
+* Works without a sample size ($n$)
+* Connects directly to model parameters: It expresses R^2 transparently as the ratio of signal variance to total variance.
+* Avoids degrees-of-freedom clutter
+* Generalizes to complex models
+
+For more detail on the degrees-of-freedom clutter comment, note that the classic formula translates to:
+$$1-\frac{SS_{error}}{SS_{total}} = \frac{(n-1)\cdot \text{Var}(\hat{y})}{(n-1)\cdot\text{Var}(\hat{y})+(n-p-1)\cdot\hat{\sigma}^2}$$
+
+Furthermore, in complex models, $SS_{regression}$ and $SS_{error}$ are often no longer independent, which means that there is a cross-term involved. This causes $R^2$ to possibly produce nonsensical values (outside of the [0, 1] range). The variance-based formulation is simpler and eliminates these concerns.
 
 ## Exercise 3
 
-In this exercise you will simulate two variables that are statistically independent of each other to see what happens when we run a regression of one on the other.
+3. In this exercise you will simulate two variables that are statistically independent of each other to see what happens when we run a regression of one on the other.
 
 ::: {.callout-note appearance="minimal"}
 **a.** First generate 1000 data points from a normal distribution with mean 0 and standard deviation 1 by typing `var1 <- rnorm(1000, 0, 1)` in R. Generate another variable in the same way (call it `var2`). Run a regression of one variable on the other. Is the slope coefficient statistically significant?
@@ -508,7 +537,7 @@ This seed produces only 3, though. :)
 
 ## Exercise 4
 
-The `child.iq` folder contains a subset of the children and mother data discussed earlier in the chapter. You have access to children's test scores at age 3, mother's education, and the mother's age at the time she gave birth for a sample of 400 children. The data are a Stata file which you can read into R by saving in your working directory and then typing the following:
+4. The `child.iq` folder contains a subset of the children and mother data discussed earlier in the chapter. You have access to children's test scores at age 3, mother's education, and the mother's age at the time she gave birth for a sample of 400 children. The data are a Stata file which you can read into R by saving in your working directory and then typing the following:
 
 ```{r}
 library(foreign)
@@ -533,7 +562,7 @@ iq.data <- read.dta("data/child.iq/child.iq.dta")
 
 ## Exercise 5
 
-The folder `beauty` contains data from Hamermesh and Parker (2005) on student evaluations of instructors' beauty and teaching quality.
+5. The folder `beauty` contains data from Hamermesh and Parker (2005) on student evaluations of instructors' beauty and teaching quality.
 
 ::: {.callout-note appearance="minimal"}
 **a.** Run a regression using beauty (the variable `btystdave`) to predict course evaluations (`courseevaluation`) controlling for various other inputs. Display the fitted model graphically, and explain the meaning of each of the coefficients, along with the residual standard deviation. Plot the residuals versus fitted values.
@@ -542,13 +571,13 @@ The folder `beauty` contains data from Hamermesh and Parker (2005) on student ev
 ```{r}
 # Load dataset
 beauty <- read.table("./data/beauty/ProfEvaltnsBeautyPublic.csv", sep=",", header=TRUE)
-head(beauty)
+colnames(beauty)
 ```
 Okay, there are a lot of columns in this dataset. I'm not sure what they all mean. I did a quick Google search in order to document the definitions, and I'm going to add them to a csv in this repo as well, but here are the core variables:
 
 | Column | Type | Description |
 | :----- | :--- | :---------- |
-| `courseevaluation` | numeric | average end-of-semester student course evaluation score (on a 1–5 scale, where 5 is best). |
+| `courseevaluation` | numeric | Average end-of-semester student course evaluation score (on a 1–5 scale, where 5 is best). |
 | `btystdave` | numeric | standardized composite physical attractiveness rating of the professor, averaged across a panel of 6 student raters and standardized to have mean ≈ 0 and SD ≈ 1. |
 | `female` | binary | Indicator for the professor's gender (1 = female, 0 = male). |
 | `age` | numeric | Age of the professor in years. |
@@ -557,11 +586,57 @@ Okay, there are a lot of columns in this dataset. I'm not sure what they all mea
 | `lower` | binary | Indicator for whether the course is a lower-division undergraduate course (1 = lower-division, 0 = upper-division). |
 | `course_id` | integer | Unique identifier grouping sections of the same multi-section course (0 often denotes single-section courses). |
 
+We're going to isolate the data we use in this exercise to the core dataset.
 
 ```{r}
+core_vars <- c('courseevaluation', 'btystdave', 'female', 'age', 'minority', 'nonenglish', 'lower', 'course_id')
+core_beauty_df <- beauty[colnames(beauty) %in% core_vars]
+head(core_beauty_df)
 ```
 
+Okay, now I think we're ready to fit the regression on the smaller dataset. We're going to start off just by including 3 predictors, to keep in simple.
 
+```{r}
+# Fit course evaluation against all other columns
+reg <- lm(courseevaluation ~ btystdave + age + female, data=core_beauty_df)
+summary(reg)
+```
+What the regression output tells us:
+
+* On average, beauty has a minor but significant relationship with a instructor's course evaluation. An instructor whose beauty is rated 1 standard deviation above the mean on average also receives a `+0.14` higher evaluation.
+* Age does not have a significant relationship with a instructor's course evaluation.
+* Gender has significant relationship with a instructor's course evaluation. A female instructor, on average, receives a `-0.21` lower rating compared to similar male instructors.
+
+**Note: It's important to remember that causality is not implied by the regression output - so just noting that here!**
+
+Interpreting the residual standard error:
+
+* Typically, the fitted predictions of our model miss the observed values by 0.54 units (to be exact, note that $RSE$ is calculated by taking the square root of the `[sum of squared errors and dividing it by the degrees of freedom]`).
+* When we look at the adjusted R-squared, we see that what this means is that our model only explains about 6% of the variance in the outcome, so it's not a strong model for making predictions - though individual predictors may still show meaningful relationships.
+
+Plotting the residuals vs fitted values:
+
+```{r}
+# Plot residuals vs. fitted values:
+res <- resid(reg)
+yhat <- fitted(reg)
+max_resid <- max(abs(res)) * 1.1
+
+# Get residual standard error (divides by n-p-1, as opposed to sd(res) which only divides by n-1)
+rse <- sigma(reg)
+
+ggplot(data.frame(yhat=yhat, res=res), aes(x=yhat, y=res)) +
+  geom_point() +
+  ylim(-max_resid, max_resid) +
+  ggtitle("Fitted values vs. residuals") +
+  geom_hline(yintercept=0, color="red") +
+  geom_hline(yintercept=c(-rse, rse), color="gray50") +
+  geom_hline(yintercept=c(-2*rse, 2*rse), color="gray70")
+```
+
+* We don't see any major concerns of nonlinearity, systematic dependence on the outcome, and heteroscedasticity of errors with relation to the fitted values.
+* There are a handful of outliers on the negative end, but nothing extreme.
+* We would need to plot the residuals vs. the predictors to fully evaluate concerns of nonlinearity, dependence, and heteroscedasticity as well as note any high-leverage observations but for now we'll skip as the problem doesn't call for it.
 
 
 ::: {.callout-note appearance="minimal"}
@@ -569,5 +644,22 @@ Okay, there are a lot of columns in this dataset. I'm not sure what they all mea
 
 See also Felton, Mitchell, and Stinson (2003) for more on this topic.
 :::
+
+Okay, I think I have enough practice for now fitting models, but I'll do one with interactions and then I'll explain what a `predictor` is vs. `an input`.
+
+```{r}
+reg <- lm(courseevaluation ~ btystdave + age + female, data=core_beauty_df)
+reg <- lm(courseevaluation ~ btystdave + age + female + minority + age*female + age*minority + minority*female, data=core_beauty_df)
+summary(reg)
+```
+It's a pretty interesting output, actually. 
+
+* After controlling for `minority`, we see that the relationship that `female` has with the outcome actually flips from negative to positive. 
+* `btystdave` and `female` are still both significant, but we also find that `minority` and `age:female`, `age:minority` interactions are significant as well (with a negative relationship), suggesting that while not significant on its own, `age` interactions are.
+* `minority` has a noticeably larger effect size (practical significance) on the outcome, with a coefficient of `-2.18`.
+
+Anyway, in this model the inputs are: `btystdave`, `age`, `female`, `minority`, while the predictors include the 3 interaction terms. In general, the book uses the term `inputs` as the raw information that goes into the model, while `predictors` includes the specific ways in which the raw information is transformed or combined (interactions, etc.)
+
+We're not going through full model diagnostics in this exercise because we've done that plenty already, so we'll wrap up for now.
 
 :::
