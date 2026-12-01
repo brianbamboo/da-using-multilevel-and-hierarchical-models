@@ -1,0 +1,56 @@
+---
+title: "Chapter 7 - Linear regression: the basics"
+output: html_document
+execute:
+  out-width: "100%"
+  fig-width: 20
+  fig-height: 5
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_knit$set(root.dir = "~/Development/da-using-mulitlevel-and-hierarchical-models/src/da_using_multilevel_and_hierarchical_models/")
+knitr::opts_chunk$set(
+  fig.width = 12,
+  fig.height = 5
+)
+```
+
+# Exercises
+
+::: {.panel-tabset}
+
+## Ex. 1
+1. Discrete probability simulation: suppose that a basketball player has a 60% change of making a shot, and he keeps making shots until he misses two in a row. Also assume his shots are independent (so that each shot has 60% probability of success, no matter, what happened before).
+
+::: {.callout-note appearance="minimal"}
+**a.** Write an R function to simulate this process.
+:::
+
+::: {.callout-note appearance="minimal"}
+**b.** Put the R function in a loop to simulate the process 1000 times. Use the simulation to estimate the mean, standard deviation, and distribution of the total number of shots that the player will take.
+:::
+
+::: {.callout-note appearance="minimal"}
+**c.** Using your simulations, make a scatterplot of the number of shot the player will take and the proportion of the shots that are successes.
+:::
+
+## Ex. 2
+
+## Ex. 3
+
+## Ex. 4
+
+## Ex. 5
+
+## Ex. 6
+
+## Ex. 7
+
+## Ex. 8
+
+## Ex. 9
+
+## Ex. 10
+
+:::
