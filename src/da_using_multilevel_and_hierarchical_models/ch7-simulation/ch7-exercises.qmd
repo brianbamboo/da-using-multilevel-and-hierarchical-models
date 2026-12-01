@@ -1,10 +1,13 @@
 ---
-title: "Chapter 7 - Linear regression: the basics"
+title: "Chapter 7 - Simulation of probability models and statistical inferences"
 output: html_document
 execute:
   out-width: "100%"
   fig-width: 20
   fig-height: 5
+format:
+  html:
+    fontsize: 0.9em
 ---
 
 ```{r setup, include=FALSE}
@@ -14,7 +17,29 @@ knitr::opts_chunk$set(
   fig.width = 12,
   fig.height = 5
 )
+
+library(dplyr)
+library(ggplot2)
+library(patchwork)
+library(arm)
+library(scales)
 ```
+
+# Checklist
+- [x] Exercise 1
+- [x] Exercise 2
+- [x] Exercise 3
+- [ ] Exercise 4
+- [ ] Exercise 5
+- [ ] Exercise 6
+- [ ] Exercise 7
+- [ ] Exercise 8
+- [ ] Exercise 9
+- [ ] Exercise 10
+- [ ] Clean up content
+- [ ] Clean up styling
+- [ ] Read chapter
+- [ ] Write up Medium post summarizing key takeaways
 
 # Exercises
 
@@ -27,30 +52,208 @@ knitr::opts_chunk$set(
 **a.** Write an R function to simulate this process.
 :::
 
+```{r}
+# Function that simulates the process, returns the # of shots taken, takes in p_shot as an input
+simulate_shots <- function(p_shot) {
+  consecutive_missed <- 0
+  shots_missed <- 0
+  shots_taken <- 0
+  while (consecutive_missed < 2) { # Until two shots are missed in a role
+    shot_outcome <- rbinom(n=1, size=1, p=p_shot) # Take one shot with p_success = p_shot
+    shots_taken <- shots_taken + 1 # Increment shots taken by 1
+    if (shot_outcome == 0) {
+      consecutive_missed <- consecutive_missed + 1 # Increment missed counters if applicable
+      shots_missed <- shots_missed + 1
+    } else {
+      consecutive_missed <- 0 # Reset missed counter
+    }
+  }
+  return(list(shots_taken=shots_taken, shots_missed=shots_missed))
+}
+
+# Test function
+simulate_shots(p_shot=0.6)
+```
+
 ::: {.callout-note appearance="minimal"}
 **b.** Put the R function in a loop to simulate the process 1000 times. Use the simulation to estimate the mean, standard deviation, and distribution of the total number of shots that the player will take.
 :::
 
+```{r}
+# Create a iteration loop (in the form of a function)
+# Note: we don't do validation on the inputs right now
+simulate_shots_iterate <- function(n, p_shot) {
+  results <- vector("list", n)
+  for (i in 1:n) results[[i]] = simulate_shots(p_shot)
+  return(bind_rows(results))
+}
+
+# Fix random seed
+set.seed(42)
+simulation_results <- simulate_shots_iterate(n=1000, p_shot=0.6)
+shots_taken <- simulation_results$shots_taken
+
+cat("Mean:", mean(shots_taken), "\n")
+cat("SD:", sd(shots_taken), "\n")
+cat("95% quantiles:", quantile(shots_taken, c(0.025, 0.975)), "\n")
+```
+
+```{r}
+ggplot(data.frame(x=shots_taken), aes(x=x)) +
+  geom_histogram(binwidth=1) +
+  geom_vline(xintercept=mean(shots_taken), color="red") +
+  labs(x="Shots taken", y="Count")
+```
 ::: {.callout-note appearance="minimal"}
-**c.** Using your simulations, make a scatterplot of the number of shot the player will take and the proportion of the shots that are successes.
+**c.** Using your simulations, make a scatterplot of the number of shots the player will take and the proportion of the shots that are successes.
 :::
 
+```{r}
+simulation_results$proportion_success <- 1 - (simulation_results$shots_missed / simulation_results$shots_taken)
+
+ggplot(simulation_results, aes(x=shots_taken, y=proportion_success)) +
+  geom_point(alpha=0.25) +
+  geom_hline(yintercept = 0.6, linetype = "dashed", color = "red") + # True shot probability
+  labs(x="Shots taken", y="% of successful shots")
+
+```
 ## Ex. 2
+
+2. Continuous probability simulation: the logarithms of weights (in pounds) of men in the United States are approximately normally distributed with mean 5.13 and standard deviation 0.17; women with mean 4.96 and standard deviation 0.20. Suppose 10 adults at random step on an elevator with a capacity of 1750 pounds. What is the probability that the elevator cable breaks?
+
+We can estimate the answer to this with simulation.
+
+```{r}
+sim_weight <- function(gender) {
+  # Gender is a binary variable that takes 0, 1 where 0 is male, 1 is female
+  if (gender == 0) {
+    return(exp(rnorm(n=1, mean=5.13, sd=0.17)))
+  }
+  if (gender == 1) {
+    return(exp(rnorm(n=1, mean=4.96, sd=0.20)))
+  }
+}
+
+sim_once <- function() {
+  # Randomly simulate genders of 10 adults - # 0 is male, 1 is female
+  genders <- rbinom(n=10, size=1, prob=0.5)
+  weights <- sapply(genders, sim_weight)
+  # If the function returns 1, the elevator broke - else return 0.
+  if (sum(weights) > 1750) { return(1) } else { return(0) }
+}
+```
+
+```{r}
+set.seed(42)
+
+# Run the simulation 1000 times
+results <- replicate(n=1000, sim_once())
+mean(results)
+```
+
+The probability that the elevator cable breaks is about 5.3%.
 
 ## Ex. 3
 
+3. Propagation of uncertainty: we use a highly idealized setting to illustrate the use of simulations in combining uncertainties. Suppose a company changes its technology for widget production, and a study estimates the cost savings at \$5 per unit, but with a standard error of \$4. Furthermore, a forecast estimates the size of the market (that is, the number of widgets that will be sold) at 40,000, with a standard error of 10,000. Assuming these two sources of uncertainty are independent, use simulation to estimate the total amount of money saved by the new product (that is, savings per unit, multiplied by the size of the market).
+
+```{r}
+sim_once <- function() {
+  est_cost_savings <- rnorm(1, mean=5, sd=4)
+  est_market_size <- rnorm(1, mean=40000, sd=10000)
+  return(est_cost_savings * est_market_size)
+}
+```
+
+```{r}
+set.seed(42)
+
+# Run the simulation 1000 times
+results <- replicate(n=1000, sim_once())
+mean(results)
+quantile(results, c(0.025, 0.975))
+```
+```{r}
+# Plot results
+ggplot(data.frame(x=results), aes(x=x)) +
+  geom_histogram(binwidth=10000) +
+  geom_vline(xintercept=mean(results), color="red") +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "black") +
+  labs(x="Cost savings ($)", y="Count") +
+  scale_x_continuous(labels=label_dollar()) 
+```
+
+The simulation predicts that the average cost savings is about $195,519.40, with outcomes ranging between -\$118,832.80 and \$540,471.20, so variance is quite significant. Maybe more importantly, we can also calculate the probability where cost savings is actually negative under the current uncertainty estimates.
+
+```{r}
+mean(results < 0)
+```
+
+Based on the current uncertainty in our model, we estimate that there is a 10% chance that we actually lose money.
+
 ## Ex. 4
+
+Predictive simulation for linear regression: take one of the models from Exercise 3.5 or 4.8 that predicts course evaluations from beauty and other input variables. You will do some simulations.
+
+::: {.callout-note appearance="minimal"}
+**a.** Instructor A is a 50-year old woman who is a native English speaker and has a beauty score of -1. Instructor B is 60-year-old man who is a native English speaker and has a beauty score of -0.5. Simulate 1000 random draws of the course evaluation rating of these two instructors. In your simulation, account for the uncertainty in the regression parameters (that is, use the `sim()` function) as well as the predictive uncertainty.
+:::
+
+::: {.callout-note appearance="minimal"}
+**b.** Make a histogram of the difference between the course evaluations for A and B. What is the probability that A will have a higher evaluation?
+:::
 
 ## Ex. 5
 
+5. Predictive simulation for linear regression: using data of interest to you, fit a linear regression model. Use the output from this model to simulate a predictive distribution for observations with a particular combination of levels of all the predictors in the regression.
+
 ## Ex. 6
+
+6. Repeat the previous exercise using a logistic regression example.
 
 ## Ex. 7
 
+7. Repeat the previous exercise using a Poisson regression example.
+
 ## Ex. 8
+
+Inference for the ratio of parameters: a (hypothetical) study compares the costs and effectiveness of two different medical treatments.
+
+* In the first part of the study, the difference in costs between treatments A and B is estimated at \$600 per patient, with a standard error of \$500, based on a regression with 50 degrees of freedom.
+* In the second part of the study, the difference in effectiveness is estimated at 3.0 (on some relevant measure), with a standard error of 1.0, based on a regression with 100 degrees of freedom.
+* For simplicity, assume that the data from the two parts of the study were collected independently.
+
+::: {.callout-note appearance="minimal"}
+**a.** Create 1000 simulation draws of the cost difference and the effectiveness difference, and make a scatterplot of these draws.
+:::
+
+::: {.callout-note appearance="minimal"}
+**b.** Use simulation to come up with an estimate, 50% interval, and 95% interval for the incremental cost-effectiveness ratio.
+:::
+
+::: {.callout-note appearance="minimal"}
+**c.** Repeat this problem, changing the standard error on the difference in effectiveness to 2.0.
+:::
 
 ## Ex. 9
 
+9.
+
 ## Ex. 10
+
+10. How many simulation draws are needed: take the model from Exercise 3.5 that predicts course evaluations from beauty and other variables. Use `display()` to summarize the model fit. Focus on the estimate and standard error fro the coefficient of beauty.
+
+::: {.callout-note appearance="minimal"}
+**a.** Use `sim()` with `n_iter = 1000`. Compute the mean and standard deviations of the 1000 simulations of the coefficient of beauty, and check that these are close to the output from `display`.
+:::
+
+::: {.callout-note appearance="minimal"}
+**b.** Repeat with `n.iter=1000`, `n.iter=100`, and `n.iter=10`. Do each of these a few times in order to get a sense of the simulation variability.
+:::
+
+::: {.callout-note appearance="minimal"}
+**c.** How many simulations were needed to give a good approximation to the mean and standard error of the coefficient of beauty?
+:::
+
 
 :::

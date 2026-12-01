@@ -83,8 +83,6 @@ Anyway, that's enough on that for now. I'll probably reflect independently on th
 - [ ] Write up Medium post summarizing key takeaways
 :::
 
-
-
 # Exercises
 
 ::: {.panel-tabset}
