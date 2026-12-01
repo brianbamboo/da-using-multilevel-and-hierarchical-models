@@ -1,0 +1,36 @@
+Column,Type,Description
+courseevaluation,numeric,"average end-of-semester student course evaluation score (on a 1–5 scale, where 5 is best)."
+btystdave,numeric,"standardized composite physical attractiveness rating of the professor, averaged across a panel of 6 student raters and standardized to have mean ≈ 0 and SD ≈ 1."
+female,binary,"Indicator for the professor’s gender (1 = female, 0 = male)."
+age,numeric,Age of the professor in years.
+minority,binary,"Indicator for whether the professor belongs to a racial/ethnic minority group (1 = minority, 0 = non-minority)."
+nonenglish,binary,"Indicator for whether the professor is a non-native English speaker (1 = non-native speaker, 0 = native speaker)."
+lower,binary,"Indicator for whether the course is a lower-division undergraduate course (1 = lower-division, 0 = upper-division)."
+course_id,integer,Unique identifier grouping sections of the same multi-section course (0 often denotes single-section courses).
+tenured / tenuretrack,binary,Binary indicators (1/0) for whether the professor is tenured or on the tenure track.
+onecredit,binary,"Binary indicator (1 = one-credit course such as a lab or physical education, 0 = standard multi-credit course)."
+students,integer,Number of students who completed the evaluation vs. total enrollment in the class.
+profevaluation,numeric,"Average rating of the professor specifically (as opposed to courseevaluation, which rates the course overall)."
+btystdfu,numeric,"The individual standardized beauty scores from each of the 6 student raters (f = female rater, m = male rater; u = upper-division, l = lower-division)."
+btystdf2u,numeric,"The individual standardized beauty scores from each of the 6 student raters (f = female rater, m = male rater; u = upper-division, l = lower-division)."
+btystdfl,numeric,"The individual standardized beauty scores from each of the 6 student raters (f = female rater, m = male rater; u = upper-division, l = lower-division)."
+btystdmu,numeric,"The individual standardized beauty scores from each of the 6 student raters (f = female rater, m = male rater; u = upper-division, l = lower-division)."
+btystdm2u,numeric,"The individual standardized beauty scores from each of the 6 student raters (f = female rater, m = male rater; u = upper-division, l = lower-division)."
+btystdml,numeric,"The individual standardized beauty scores from each of the 6 student raters (f = female rater, m = male rater; u = upper-division, l = lower-division)."
+class1-class30,binary,Dummy variables for specific multi-section courses.
+profnumber,integer,Unique numeric ID for each professor (since several professors taught multiple courses in the dataset).
+beautyf2upper,numeric,Raw beauty rating (on a 1–10 scale) given by the second female upper-division student rater.
+beautyflowerdiv,numeric,Raw beauty rating given by the female lower-division student
+beautyfupperdiv,numeric,Raw beauty rating given by the first female upper-division student rater.
+beautym2upper,numeric,Raw beauty rating given by the second male upper-division student rater.
+beautymlowerdiv,numeric,Raw beauty rating given by the male lower-division student rater.
+beautymupperdiv,numeric,Raw beauty rating given by the first male upper-division student rater.
+didevaluation,integer,The count (number) of students in the class who actually completed the evaluation (equivalent to students in the smaller dataset).
+percentevaluating,numeric,The response rate—percentage of enrolled students who completed the evaluation (didevaluation / allstudents * 100).
+multipleclass,binary,"Binary indicator (1 = yes, 0 = no) for whether multiple professors taught different sections of the same course."
+formal,binary,"Binary indicator (1 = yes, 0 = no) for whether the professor is wearing formal attire (such as a suit/tie or dress) in their faculty ID photo."
+blkandwhite,binary,"Binary indicator (1 = yes, 0 = no) for whether the professor's photo shown to raters was in black and white rather than color."
+fulldept,binary,"Binary indicator (1 = yes, 0 = no) for whether all faculty members in that academic department had photos available on the website (used by the authors to check for selection bias)."
+btystdvariance,numeric,The variance among the 6 standardized student beauty ratings for that professor (measures how much the raters disagreed on that professor's appearance).
+btystdavepos,numeric,"Equals btystdave if the professor's average standardized beauty score is positive (> 0), and 0 otherwise (used to test for asymmetric/non-linear beauty effects)."
+btystdaveneg,numeric,"Equals btystdave if the professor's average standardized beauty score is negative (< 0), and 0 otherwise."
