@@ -409,11 +409,165 @@ ggplot(test_preds_df, aes=x1, y=fit)
 ```
 
 ## Exercise 2
+2. Suppose that, for a certain population, we can predict log earnings from log height as follows:
+
+* A person who is 66 inches tall is predicted to have earnings of $30,000.
+* Every increase of 1% in height corresponds to a predicted increase of 0.8% in earnings.
+* The earnings of approximately 95% of people fall within a factor of 1.1 of predicted values.
+
+::: {.callout-note appearance="minimal"}
+**a.**  Give the equation of the regression line and the residual standard deviation of the predicted values.
+:::
+
+The basic $y=\beta_0 + \beta_1 x$ linear model would be defined as follows:
+$$\ln(\text{earnings}) = \beta_0 + \beta_1 \ln(\text{height})$$
+Based on the second bullet point, we learn that:
+$$\beta_1 = 0.8$$
+Combining that with the first bullet point, we can derive $\beta_0$.
+$$\ln({30000}) = \beta_0 + 0.8 \cdot \ln({66})$$
+$$\beta_0 \approx 6.96$$
+So our full computed regression model is:
+$$\ln(\text{earnings}) = 6.96 + 0.8 \ln(\text{height})$$
+The residual standard deviation is understandable from the third bullet point alone. 
+
+Since the earnings of approximately 95% of people fall within a factor of 1.1 of predicted values, we have the following equation:
+
+$$\frac{\hat{Y}}{1.1} \leq Y \leq \hat{Y} \cdot 1.1$$
+When we transform this to a log scale, we get:
+
+$$\ln{\hat{Y}}- \ln{1.1} \leq \ln{Y} \leq \ln{\hat{Y}} + \ln 1.1$$
+Meaning that the 2-sd band (95% of predicted fall within 2 standard deviations) $\approx \ln 1.1$. We can calculate the residual standard deviation now:
+$$\hat{\sigma} \approx \frac{\ln{1.1}}{2} \approx 0.04765509$$
+Or, if we want to use the 1.96 sd rule-of-thumb for more accuracy:
+$$\hat{\sigma} \approx \frac{\ln{1.1}}{1.96} \approx 0.04862764$$
+**Note:** we know that `factor of 1.1` refers to `1.1 * earnings` *and not* `1.1 * ln(earnings)` because only the former formulation produces a symmetric prediction interval with length `2*\ln(1.1)` when converted to the log scale. If the statement were interpreted any other way, it would produce an asymmetric prediction interval which would be inconsistent with the model we're looking at.
+
+::: {.callout-note appearance="minimal"}
+**b.**  Suppose the standard deviation of log heights is 5% in this population. What, then, is the $R^2$ of the regression model described here?
+:::
+
+As a reminder, R^2 is the 
 
 ## Exercise 3
 
+In this exercise you will simulate two variables that are statistically independent of each other to see what happens when we run a regression of one on the other.
+
+::: {.callout-note appearance="minimal"}
+**a.** First generate 1000 data points from a normal distribution with mean 0 and standard deviation 1 by typing `var1 <- rnorm(1000, 0, 1)` in R. Generate another variable in the same way (call it `var2`). Run a regression of one variable on the other. Is the slope coefficient statistically significant?
+:::
+
+```{r}
+set.seed(42)
+
+var1 <- rnorm(1000, 0, 1)
+var2 <- rnorm(1000, 0, 1)
+reg <- lm(var1 ~ var2)
+display(reg)
+```
+Using the coef and coef.se, we can compute the t-value, which show that the slope coefficient is not stat sig.
+
+```{r}
+# Less than the critical value of ~1.96, so not significant.
+0.01/0.03
+```
+
+
+::: {.callout-note appearance="minimal"}
+**b.**  Now run a simulation repeating this process 100 times. This can be done using a loop. From each simulation, save the $z$-score (the estimated coefficient of `var1` divided by its standard error). If the absolute value of the $z$-score exceeds 2, the estimate is statistically significant. Here is code to perform the simulation:
+
+```{r, eval=FALSE}
+z.scores <- rep(NA, 100)
+for (k in 1:100) {
+  var1 <- rnorm(1000, 0, 1)
+  var2 <- rnorm(1000, 0, 1)
+  fit <- lm(var2 ~ var1)
+  z.scores[k] <- coef(fit)[2] / se.coef(fit)[2]
+}
+```
+
+How many of these 100 $z$-scores are statistically significant?
+:::
+
+We expect 5 out of 100 to be stat sig, based on the statistical theory. 
+
+```{r}
+set.seed(42)
+
+z.scores <- rep(NA, 100)
+for (k in 1:100) {
+  var1 <- rnorm(1000, 0, 1)
+  var2 <- rnorm(1000, 0, 1)
+  fit <- lm(var2 ~ var1)
+  z.scores[k] <- coef(fit)[2] / se.coef(fit)[2]
+}
+
+sum(abs(z.scores) > 2)
+```
+
+This seed produces only 3, though. :)
+
 ## Exercise 4
 
+The `child.iq` folder contains a subset of the children and mother data discussed earlier in the chapter. You have access to children's test scores at age 3, mother's education, and the mother's age at the time she gave birth for a sample of 400 children. The data are a Stata file which you can read into R by saving in your working directory and then typing the following:
+
+```{r}
+library(foreign)
+iq.data <- read.dta("data/child.iq/child.iq.dta")
+```
+
+::: {.callout-note appearance="minimal"}
+**a.** Fit a regression of child test scores on mother's age, display the data and fitted model, check assumptions, and interpret the slope coefficient. When do you recommend mothers should give birth? What are you assuming in making these recommendations?
+:::
+
+::: {.callout-note appearance="minimal"}
+**b.**  Repeat this for a regression that further includes mother's education, interpreting both slope coefficients in this model. Have your conclusions about the timing of birth changed?
+:::
+
+::: {.callout-note appearance="minimal"}
+**c.** Now create an indicator variable reflecting whether the mother has completed high school or not. Consider interactions between the high school completion and mother's age in family. Also, create a plot that shows the separate regression lines for each high school completion status group.
+:::
+
+::: {.callout-note appearance="minimal"}
+**d.**  Finally, fit a regression of child test scores on mother's age and education level for the first 200 children and use this model to predict test scores for the next 200. Graphically display comparisons of the predicted and actual scores for the final 200 children.
+:::
+
 ## Exercise 5
+
+The folder `beauty` contains data from Hamermesh and Parker (2005) on student evaluations of instructors' beauty and teaching quality.
+
+::: {.callout-note appearance="minimal"}
+**a.** Run a regression using beauty (the variable `btystdave`) to predict course evaluations (`courseevaluation`) controlling for various other inputs. Display the fitted model graphically, and explain the meaning of each of the coefficients, along with the residual standard deviation. Plot the residuals versus fitted values.
+:::
+
+```{r}
+# Load dataset
+beauty <- read.table("./data/beauty/ProfEvaltnsBeautyPublic.csv", sep=",", header=TRUE)
+head(beauty)
+```
+Okay, there are a lot of columns in this dataset. I'm not sure what they all mean. I did a quick Google search in order to document the definitions, and I'm going to add them to a csv in this repo as well, but here are the core variables:
+
+| Column | Type | Description |
+| :----- | :--- | :---------- |
+| `courseevaluation` | numeric | average end-of-semester student course evaluation score (on a 1–5 scale, where 5 is best). |
+| `btystdave` | numeric | standardized composite physical attractiveness rating of the professor, averaged across a panel of 6 student raters and standardized to have mean ≈ 0 and SD ≈ 1. |
+| `female` | binary | Indicator for the professor's gender (1 = female, 0 = male). |
+| `age` | numeric | Age of the professor in years. |
+| `minority` | numeric | Indicator for whether the professor belongs to a racial/ethnic minority group (1 = minority, 0 = non-minority). |
+| `nonenglish` | binary | Indicator for whether the professor is a non-native English speaker (1 = non-native speaker, 0 = native speaker). |
+| `lower` | binary | Indicator for whether the course is a lower-division undergraduate course (1 = lower-division, 0 = upper-division). |
+| `course_id` | integer | Unique identifier grouping sections of the same multi-section course (0 often denotes single-section courses). |
+
+
+```{r}
+```
+
+
+
+
+::: {.callout-note appearance="minimal"}
+**b.**  Fit some other models, including beauty and also other input variables. Consider at least one model with interactions. For each model, state what the *predictors* are, and what the *inputs* are (see Section 2.1), and explain the meaning of each of its coefficients.
+
+See also Felton, Mitchell, and Stinson (2003) for more on this topic.
+:::
 
 :::
