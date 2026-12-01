@@ -1,15 +1,22 @@
 ---
 title: "Chapter 3 - Linear regression: the basics"
 output: html_document
-knitr:
-  opts_chunk:
-    out.width: "\\linewidth"
+execute:
+  out-width: "100%"
+  fig-width: 20
+  fig-height: 5
 ---
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
 knitr::opts_knit$set(root.dir = "~/Development/da-using-mulitlevel-and-hierarchical-models/src/da_using_multilevel_and_hierarchical_models/")
+knitr::opts_chunk$set(
+  fig.width = 12,
+  fig.height = 5
+)
 ```
+
+::: {.panel-tabset}
 
 # Setup
 
@@ -62,14 +69,32 @@ I spent a lot of time *talking* about the value of prioritizing *life* over work
 Anyway, that's enough on that for now. I'll probably reflect independently on the decision to take an intentional break separately, in another post, somewhere else, but I wanted to share this initial reflection as I embark on this journey.
 
 # Checklist
+- [ ] Exercise 1
+- [ ] Exercise 2
+- [ ] Exercise 3
+- [ ] Exercise 4
+- [ ] Exercise 5
+- [ ] Clean up content
+- [ ] Clean up styling
+- [ ] Write up Medium post summarizing key takeaways
+:::
+
+
 
 # Exercises
 
+::: {.panel-tabset}
+
+## Exercise 1
+
 1.  The folder `pyth` contains outcome $y$ and inputs $x_1, x_2$ for 40 data points, with a further 20 points with the inputs but no observed outcome. Save the file to your working directory and read it into R using the `read.table()` function.
 
-    a.  Use R to fit a linear regression model predicting $y$ from $x_1, x_2$, using the first 40 data points in the file. Summarize the inferences and check the fit of your model.
+::: {.callout-note appearance="minimal"}
+**a.** Use R to fit a linear regression model predicting $y$ from $x_1, x_2$, using the first 40 data points in the file. Summarize the inferences and check the fit of your model.
+:::
 
 ```{r}
+#| output: false
 library(ggplot2)
 library(patchwork)
 library(arm)
@@ -103,9 +128,12 @@ summary(reg)
 test_preds <- predict(reg, newdata=test, interval="prediction", level=0.95)
 ```
 
-    b.  Display the estimated model graphically as in Figure 3.2.
+  
+::: {.callout-note appearance="minimal"}
+**b.** Display the estimated model graphically as in Figure 3.2.
+:::
     
-    First, we can plot the univariate regressions.
+  First, we can plot the univariate regressions.
 
 ```{r}
 # Plot univariate regression two ways:
@@ -139,72 +167,253 @@ p2 <- ggplot(data = train, aes(x = x2, y = y)) +
 
 p1 + p2
 ```
-    Okay, but note that this isn't exactly what we have, which is a multivariate regression. While `ggplot2` doesn't support 3D plots natively, what we can do it plot the univariate predictor plots for each of the input variables while holding the other predictors at their average values. I'm going to plot these following the code in the chapter, which does something interesting.
     
-    What it does is it first simulates the values of the $\beta$ coefficients themselves by using the `sim` function. 
+Okay, but note that this isn't exactly what we have, which is a multivariate regression. While `ggplot2` doesn't support 3D plots natively, what we can do is plot the univariate predictor plots for each of the input variables while holding the other predictors at their average values. I'm going to plot these following the code in the chapter, which does something interesting.
     
-> What does the `sim` function do?
->
-> Test
->
-> Test
->
-> Test
+What it does is it first simulates the values of the $\beta$ coefficients themselves by using the `sim` function. 
+    
+::: {.callout-note appearance="minimal"}
+What does the `sim` function do, exactly?
+*[**TO COMPLETE]**
+:::
 
-    After simulating the values of beta, it uses the *simulated* values of beta, multiplies them against the input predictors while fixing `x1` and `x2` at their average values. This gives us a *matrix* of `y` value using the *simulated* values of beta.
+After simulating the values of beta, it uses the *simulated* values of beta, multiplies them against the input predictors while fixing `x1` and `x2` at their average values. This gives us a *matrix* of `y` value using the *simulated* values of beta.
     
-> Why use the simulated values of beta?
->
-> Test
->
-> Test
->
-> Test
+::: {.callout-note appearance="minimal"}
+Why use the simulated values of beta?
+:::
 
-  I have no idea. So what we're going to do is plot two things in order to compare them:
+I have no idea. So what we're going to do is plot two things in order to compare them:
   
   * First, we're going to plot `y` against `x1` holding `x2` at its mean value using the computed regression coefficients.
   * Then, we're going to plot `y` against `x1` holding `x2` at its mean value using the simulated regression coefficients.
-  
-  Ah, just in describing it I understand why we're using the simulated regression coefficients. Because the simulated regression coefficients give us many values of $y$, in our plot we're able to plot the mean $y$ curve with uncertainty represented. I'll show you what I mean by that. 
+
+
+Ah, just in describing it I understand why we're using the simulated regression coefficients. Because the simulated regression coefficients give us many values of `y`, in our plot we're able to plot the mean `y` curve with uncertainty represented. I'll show you what I mean by that. 
   
   
 ```{r}
+# Extract the beta on the original regression
+beta.hat <- coef(reg)
+beta.hat
+```
+
+```{r}
+# Predict y with x2 fixed at the mean
+y_preds_fixed_x2 <- cbind(1, train$x1, mean(train$x2)) %*% beta.hat
+df_preds_fixed_x2 <- data.frame(x=train$x1, y=y_preds_fixed_x2)
+
+# Predict y with x1 fixed at the mean
+y_preds_fixed_x1 <- cbind(1, mean(train$x1), train$x2) %*% beta.hat
+df_preds_fixed_x1 <- data.frame(x=train$x2, y=y_preds_fixed_x1)
+
+
+p1 <- ggplot(data=train, aes(x=x1, y=y)) + 
+  geom_point() +
+  geom_line(
+    data=df_preds_fixed_x2, 
+    aes(x=x, y=y),
+    color='blue',
+    linewidth=1
+    ) +
+  geom_abline(
+    intercept = coef(reg1)["(Intercept)"],
+    slope = coef(reg1)["x1"],
+    color = "red",
+    linetype = "dashed",
+    linewidth = 1
+  ) + 
+  ggtitle("x1 vs. y, x2 fixed at mean")
+
+
+p2 <- ggplot(data=train, aes(x=x2, y=y)) + 
+  geom_point() +
+  geom_line(
+    data=df_preds_fixed_x1, 
+    aes(x=x, y=y, color="Fitted multivariate regression with x1/x2 fixed at mean"),
+    linewidth=1,
+    ) +
+  geom_abline(
+    aes(
+      intercept = coef(reg2)["(Intercept)"],
+      slope = coef(reg2)["x2"],
+      color ="Fitted univariate regression"
+    ),
+    linetype = "dashed",
+    linewidth = 1,
+  ) +
+  ggtitle("x2 vs. y, x1 fixed at mean") +
+  scale_color_manual(
+    name = "Model",
+    values = c(
+      "Fitted multivariate regression with x1/x2 fixed at mean" = "blue",
+      "Fitted univariate regression" = "red"
+      )
+  ) +
+  theme(
+    legend.position = "inside",
+    legend.position.inside = c(0.98, 0.02),
+    legend.justification = c("right", "bottom"),
+    legend.background = element_rect(fill = alpha("white", 0.8), color = "gray80")
+  )
+
+
+p1 + p2
+```
+
+The first thing we want to note is how the output changes in the multivariate compared to the univariate regressions. It should be obvious that the two are not the same, but I want to show explicitly why the univariate regression plots are not appropriate to illustrate the relationship between individual predictors and the outcome with respect to our multivariate regression. Specifically, we can see how the slope changes for each of the two regressions once including the additional predictor.
+
+```{r}
+# Slopes for univariate (red) vs. multivariate (blue)
+c(univariate=coef(reg1)["x1"], multivariate=coef(reg)["x1"])
+c(univariate=coef(reg2)["x2"], multivariate=coef(reg)["x2"])
+```
+Okay, next up is for us to demonstrate why it's helpful to run simulations to demonstrate the uncertainty in the prediction. We'll do that in the code block below.
+
+```{r}
+# Run 100 simulations of the beta coefficients.
 reg.sims <- sim(reg)
 
-# Extract the true beta and simulated beta values
-beta.hat <- coef(reg)
+# Extract the simulated beta values
 beta.sims <- reg.sims@coef
 
+# Calculate intercept and slope for every row in beta.sims
+sim_intercepts_fixed_x2 <- beta.sims[, 1] + beta.sims[, 3] * mean(train$x2)
+sim_slopes_fixed_x2     <- beta.sims[, 2]
+
+sim_intercepts_fixed_x1 <- beta.sims[, 1] + beta.sims[, 2] * mean(train$x1)
+sim_slopes_fixed_x1     <- beta.sims[, 3]
+
 # Fix x1 and x2 at average
-p3 <- wrap_elements(~ {curve(cbind(1, x, mean(train$x2)) %*% beta.sims[1,])})
-p4 <- wrap_elements(~ {curve(cbind(1, mean(train$x1), x) %*% beta.sims[1,])})
-p3 + p4
+p1 <- ggplot(data=train, aes(x=x1, y=y)) + 
+  geom_point() +
+  geom_abline(
+    intercept = sim_intercepts_fixed_x2,
+    slope = sim_slopes_fixed_x2,
+    color = "gray70",
+    alpha = 0.4
+  ) +
+  geom_line(
+    data=df_preds_fixed_x2, 
+    aes(x=x, y=y),
+    color='black',
+    linewidth=1
+  ) +
+  ggtitle("x1 vs. y, x2 fixed at mean")
+
+p2 <- ggplot(data=train, aes(x=x2, y=y)) + 
+  geom_point() +
+  geom_abline(
+    intercept = sim_intercepts_fixed_x1,
+    slope = sim_slopes_fixed_x1,
+    color = "gray70",
+    alpha = 0.4
+  ) +
+  geom_line(
+    data=df_preds_fixed_x1, 
+    aes(x=x, y=y),
+    color='black',
+    linewidth=1
+  ) +
+  ggtitle("x2 vs. y, x1 fixed at mean")
+
+p1 + p2
 ```
+::: {.callout-note appearance="minimal"}
+**c.** Make a residual plot for this model. Do the assumptions appear to be met?
+:::
+  
+We can plot residuals against two things:
 
-```{r}
-Oneline <- function (beta) {curve(beta[,"(Intercept)"] + beta["x1"] * x, add=TRUE, col="gray")}
-```
-
-```{r}
-
-```
-
-
-
-```{r}
-
-
-apply(coef(sims_x1), 1, Oneline)
-```
-
-    b.  Make a residual plot for this model. Do the assumptions appear to be met?
+  * The predicted values $\hat{y_i}$
+  * The individual predictors $x_i$
+  
+We'll do all three in the code block below:
     
 ```{r}
+# Predict on the training dataset
+preds <- predict(reg)
+
+# Create datasets for plotting
+resid_x1 <- data.frame(x1=train$x1, resid=resid(reg))
+resid_x2 <- data.frame(x2=train$x2, resid=resid(reg))
+resid_preds <- data.frame(y_hat=preds, resid=resid(reg))
+
+# Calculate max residuals to center residual plots
+max_resid <- max(resid(reg)) * 1.05
+
+# Extract residual standard error to add 1-sd, 2-sd bounds
+rse <- sigma(reg)
+
+p1 <- ggplot(data=resid_x1, aes(x=x1, y=resid)) +
+         geom_point() +
+         ggtitle("x1 vs. residuals") +
+         geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+         geom_hline(yintercept = c(-rse, rse), linetype = "dashed", color = "gray50") +
+         geom_hline(yintercept = c(-2*rse, 2*rse), linetype = "dashed", color = "gray70") +
+         ylim(-max_resid, max_resid)
+
+p2 <- ggplot(data=resid_x2, aes(x=x2, y=resid)) +
+         geom_point() +
+         ggtitle("x2 vs. residuals") +
+         geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+         geom_hline(yintercept = c(-rse, rse), linetype = "dashed", color = "gray50") +
+         geom_hline(yintercept = c(-2*rse, 2*rse), linetype = "dashed", color = "gray70") +
+         ylim(-max_resid, max_resid)
+
+p3 <- ggplot(data=resid_preds, aes(x=y_hat, y=resid)) +
+         geom_point() +
+         ggtitle("y_hat vs. residuals") +
+         geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+         geom_hline(yintercept = c(-rse, rse), linetype = "dashed", color = "gray50") +
+         geom_hline(yintercept = c(-2*rse, 2*rse), linetype = "dashed", color = "gray70") +
+         ylim(-max_resid, max_resid)
+         
+         
+p1 + p2 + p3 + plot_layout(ncol = 2)
 ```
 
-    c.  Make predictions for the remaining 20 data points in the file. How confident do you feel about these predictions?
+As a reminder, residual plots help us check a few things:
+
+* Linearity (model shape assumption)
+* Independence of errors assumption
+* Homoscedasticitiy of errors assumption
+* Outliers & high leverage observations
+
+Looking at the residuals plots, we note the following with regards to the 4 points above:
+
+* The linearity assumption seems to be appropriate for the most part - the residual plots do not exhibit a strong indication of a non-linear pattern.
+* The independence of errors assumption appears to be satisfied for the most part - there does not appear to be serious autocorrelation (residuals with the same sign running in an obvious wave) or negative serial correlation (alternating residual signs). Residuals also appear relatively random.
+* The homoscedasticity of errors assumption also appears to be satisfied for the most part - residuals also look relatively homoscedastic (distribution range is relatively constant across all charts from left to right).
+* There is potentially one outlier that sits beyond the 2 standard deviation bands.
+* There do not appear to be any obvious high-leverage observations in our training dataset.
+
+::: {.callout-note appearance="minimal"}
+Outliers vs. high-leverage observations
+:::
+
+As a reminder, an **outlier** is defined by distance on the vertical axis (residual size). These observations have large discrepancies (observed $y$) from what we expect ($\hat{y}$) based on their predictor values. 
+
+On the other hand, a **high-leverage observation** is defined by distance on the horizontal axis (predictor value) - extreme values for any predictors (i.e. at end-ranges) are more likely to have a high impact on the regression coefficients, so these should be noted.
+
+::: {.callout-note appearance="minimal"}
+**d.**  Make predictions for the remaining 20 data points in the file. How confident do you feel about these predictions?
+:::
+
+Okay, I already did this earlier in the `test_preds` variable.
 
 ```{r}
-summary(cars)
+test_preds_df <- cbind(test, test_preds)
+
+ggplot(test_preds_df, aes=x1, y=fit) 
 ```
+
+## Exercise 2
+
+## Exercise 3
+
+## Exercise 4
+
+## Exercise 5
+
+:::
