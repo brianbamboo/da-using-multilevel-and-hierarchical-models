@@ -1,0 +1,89 @@
+---
+title: "Chapter 9 - Causal inference using regression on the treatment variable"
+output: html_document
+execute:
+  out-width: "100%"
+  fig-width: 20
+  fig-height: 5
+format:
+  html:
+    fontsize: 0.9em
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_knit$set(root.dir = "~/Development/da-using-mulitlevel-and-hierarchical-models/src/da_using_multilevel_and_hierarchical_models/")
+knitr::opts_chunk$set(
+  fig.width = 12,
+  fig.height = 5
+)
+
+library(dplyr)
+library(ggplot2)
+library(patchwork)
+library(arm)
+library(scales)
+```
+
+# Checklist
+- [ ] Exercise 1
+- [ ] Exercise 2
+- [ ] Exercise 3
+- [ ] Exercise 4
+- [ ] Exercise 5
+- [ ] Exercise 6
+- [ ] Exercise 7
+- [ ] Exercise 8
+- [ ] Exercise 9
+- [ ] Exercise 10
+- [ ] Exercise 11
+- [ ] Exercise 12
+- [ ] Exercise 13
+- [ ] Exercise 14
+- [ ] Clean up content
+- [ ] Clean up styling
+- [ ] Read chapter
+- [ ] Write up Medium post summarizing key takeaways
+
+# Exercises
+
+::: {.panel-tabset}
+
+## E1
+
+1. Suppose you are interested in the effect of the presence of vending machines in schools on childhood obesity. What randomized experiment would you want to do (in a perfect world) to evaluate this question?
+
+## E2
+
+2. Suppose you are interested in the effect of smoking on lung cancer. What randomized experiment could you plausibly perform (in the real world) to evaluate this effect?
+
+## E3
+
+3. Suppose you are a consultant for a researcher who is interested in investigating the effects of teacher quality on student test scores. Use the strategy of mapping this question to a randomized experiment to help define the question more clearly. Write a memo to the researcher asking for needed clarifications to this study proposal
+
+## E4, E5
+
+4.
+
+5. For the hypothetical study in the previous exercise, figure out the estimate and the standard error of the coefficient of $T$ in a regression of $y$ on $T$ and $x$.
+
+## E6
+
+You are consulting for a researcher...
+
+## E7
+
+## E8
+
+## E9
+
+## E10
+
+
+
+
+
+
+
+
+:::

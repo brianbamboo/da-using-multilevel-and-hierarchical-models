@@ -76,7 +76,7 @@ Anyway, that's enough on that for now. I'll probably reflect independently on th
 - [x] Exercise 2
 - [x] Exercise 3
 - [ ] Exercise 4
-- [ ] Exercise 5
+- [x] Exercise 5
 - [ ] Clean up content
 - [ ] Clean up styling
 - [ ] Read chapter
@@ -546,13 +546,101 @@ iq.data <- read.dta("data/child.iq/child.iq.dta")
 **a.** Fit a regression of child test scores on mother's age, display the data and fitted model, check assumptions, and interpret the slope coefficient. When do you recommend mothers should give birth? What are you assuming in making these recommendations?
 :::
 
+```{r}
+# Fit the regression
+reg <- lm(ppvt ~ momage, data=iq.data)
+summary(reg)
+```
+```{r}
+# Display the fitted values
+beta.hat <- coef(reg)
+
+# Run 100 simulations of the beta coefficients for uncertainty
+reg.sims <- sim(reg)
+beta.sims <- reg.sims@coef
+
+p1 <- ggplot(data=iq.data, aes(x=momage, y=ppvt)) +
+  geom_abline(intercept=beta.sims[,1],
+              slope=beta.sims[,2],
+              color="gray70",
+              alpha=0.7) +
+  geom_abline(intercept=beta.hat["(Intercept)"],
+              slope=beta.hat["momage"],
+              color="black",
+              linewidth=1.2) +
+  geom_point() +
+  ggtitle("Fitted regression of child test scores on mother's age") +
+  ylab("Child test scores") +
+  xlab("Mother's age")
+
+# Plot residual plot and check assumptions
+res <- resid(reg)
+max_resid <- max(abs(res)) * 1.1
+
+p2 <- ggplot(data=cbind(iq.data, res=res, yhat=fitted(reg)), aes(x=yhat,y=res)) +
+  geom_point() +
+  geom_hline(yintercept=0, color="red") +
+  geom_hline(yintercept=c(-sigma(reg), sigma(reg)), color="gray50", linetype='dashed') +
+  geom_hline(yintercept=c(-2*sigma(reg), 2*sigma(reg)), color="gray70", linetype='dashed') +
+  ylim(-max_resid, max_resid) +
+  ggtitle("Fitted values vs. residuals") +
+  ylab("Residuals") +
+  xlab("yhat")
+
+p1 + p2
+```
+Checking the assumptions on the fitted value residual plot:
+
+* I don't see any major concerns with regards to heteroscedasticity.
+* There appears to be some clearly visible structure in the data, but this is mainly because the inputs are integer-valued (`momage`), causing the predicted outputs to fall along vertical bands. Aside from that, we don't see any other major concerns of dependence or nonlinearity in our data.
+* We also note that our model has terrible adjusted $R^2$ of `0.009743` so we're basically predicting the mean and making a small (barely explanatory) adjustment.
+
+The slope coefficient is `0.8403` for `momage`: the interpretation is that for a 1 unit increase in `momage`, the predicted value of child's test score increases by about `0.84`. However, we also note that there is a fair amount of uncertainty in the coefficient estimate, with a standard error of 0.3786. This means that a 95% CI for the `momage` coefficient would roughly range around `[0.098, 1.58]`. It's statistically significant (CI doesn't include 0) but it's on the edge.
+
+```{r}
+coef.se <- se.coef(reg)
+c(beta.hat["momage"] - 1.96 * coef.se["momage"], beta.hat["momage"] + 1.96 * coef.se["momage"])
+```
+
+**When would you recommend that a mother give birth?**
+
+Assuming that the goal is to maximize the child's test score at age 3, the recommendation based on our model is for mothers to wait as long as possible to give birth. My practical recommendation (assuming this goal) would be for mothers to wait as long as possible to give birth, subject to the recommendation of a doctor! As we know, life is a multi-objective optimization problem, and we also know that there are practical considerations for giving birth - with that being said, I forgot to do something really important, which is to check the range of `momage` in our dataset.
+
+```{r}
+range(iq.data$momage)
+```
+
+After doing so, we see that our dataset only spans `momage` between [17, 29]. This is really important and helps answer the next question about the assumptions we are making in providing these recommendations.
+
+**What are you assuming in making these recommendations?**
+
+* Relationship extrapolates - we are assuming that the relationship between `momage` and child's test score extrapolates beyond the range of the inputs seen in our training data. If, in actuality, the relationship between `momage` and child test scores reverses after age 29, our recommendation could lead someone astray by waiting "as long as possible" to give birth.
+* Model is specified correctly -we are assuming a **causal association** between the two variables, and we are also assuming there is no **omitted variable bias** - it could be in fact that there is a third factor that is not included in our model that is the real causal factor behind the positive relationship we see behind mom age and child's test score. For example, it could be that in general, women that live in wealthy zip codes tend to give birth at an older age, but that when controlling for the level of wealth, there is actually a negative relationship between `momage` and child's test score.
+
 ::: {.callout-note appearance="minimal"}
 **b.**  Repeat this for a regression that further includes mother's education, interpreting both slope coefficients in this model. Have your conclusions about the timing of birth changed?
 :::
 
+```{r}
+reg <- lm(ppvt ~ ., data=iq.data)
+summary(reg)
+```
+After including mother's education in the model, `momage` is no longer significant and `educ_cat` has a strong positive association with the outcome. Based off of this new information, we would recommend that what is most important is for the mother to obtain as high of an educational level as possible before giving birth, not necessarily the age by itself. However, the same assumptions of causality and no omitted variables bias from the previous section still apply.
+
+One bonus thing that we can do here is run a regression with `educ_cat` converted to a factor and not a continuous variable.
+
+```{r}
+reg <- lm(ppvt ~ factor(educ_cat) + momage, data=iq.data)
+summary(reg)
+```
+While this wouldn't change our ultimate recommendation meaningfully, it is interesting to note that technically we recommend for mother's to not go to college if they intend to drop out. It's sort of a silly recommendation (who goes to college intending to drop out?) - but it's interesting that our model shows us that `educ_cat=3` which corresponds to "some college" has a smaller effect size estimate than `educ_cat=2` which is "high school", which shows how representing the education variable as a factor instead of a continuous variable can add nuance to our interpretation.
+
 ::: {.callout-note appearance="minimal"}
 **c.** Now create an indicator variable reflecting whether the mother has completed high school or not. Consider interactions between the high school completion and mother's age in family. Also, create a plot that shows the separate regression lines for each high school completion status group.
 :::
+
+```{r}
+```
 
 ::: {.callout-note appearance="minimal"}
 **d.**  Finally, fit a regression of child test scores on mother's age and education level for the first 200 children and use this model to predict test scores for the next 200. Graphically display comparisons of the predicted and actual scores for the final 200 children.
@@ -588,15 +676,15 @@ We're going to isolate the data we use in this exercise to the core dataset.
 
 ```{r}
 core_vars <- c('courseevaluation', 'btystdave', 'female', 'age', 'minority', 'nonenglish', 'lower', 'course_id')
-core_beauty_df <- beauty[colnames(beauty) %in% core_vars]
-head(core_beauty_df)
+beauty <- beauty[colnames(beauty) %in% core_vars]
+head(beauty)
 ```
 
 Okay, now I think we're ready to fit the regression on the smaller dataset. We're going to start off just by including 3 predictors, to keep in simple.
 
 ```{r}
 # Fit course evaluation against all other columns
-reg <- lm(courseevaluation ~ btystdave + age + female, data=core_beauty_df)
+reg <- lm(courseevaluation ~ btystdave + age + female, data=beauty)
 summary(reg)
 ```
 What the regression output tells us:
@@ -636,6 +724,59 @@ ggplot(data.frame(yhat=yhat, res=res), aes(x=yhat, y=res)) +
 * There are a handful of outliers on the negative end, but nothing extreme.
 * We would need to plot the residuals vs. the predictors to fully evaluate concerns of nonlinearity, dependence, and heteroscedasticity as well as note any high-leverage observations but for now we'll skip as the problem doesn't call for it.
 
+We'll finish off by also displaying the fitted model graphically:
+
+*Note: Gemini helped me iterate the following code block.*
+
+```{r}
+# Run 100 simulations of the beta coefficients.
+reg.sims <- sim(reg)
+
+# Extract the simulated beta values
+beta.sims <- reg.sims@coef
+beta.hat <- coef(reg)
+
+# 1. Calculate simulated intercepts for female = 0 and female = 1 separately
+# Varying btystdave (age held at mean)
+sim_int_bty_m <- beta.sims[, 1] + beta.sims[, 3] * mean(beauty$age) + beta.sims[, 4] * 0
+sim_int_bty_f <- beta.sims[, 1] + beta.sims[, 3] * mean(beauty$age) + beta.sims[, 4] * 1
+sim_slp_bty   <- beta.sims[, 2]
+
+# Varying age (btystdave held at mean)
+sim_int_age_m <- beta.sims[, 1] + beta.sims[, 2] * mean(beauty$btystdave) + beta.sims[, 4] * 0
+sim_int_age_f <- beta.sims[, 1] + beta.sims[, 2] * mean(beauty$btystdave) + beta.sims[, 4] * 1
+sim_slp_age   <- beta.sims[, 3]
+
+# 2. Calculate point-estimate prediction lines for each group
+preds_bty <- rbind(
+  data.frame(btystdave = beauty$btystdave, female = 0, pred = cbind(1, beauty$btystdave, mean(beauty$age), 0) %*% beta.hat),
+  data.frame(btystdave = beauty$btystdave, female = 1, pred = cbind(1, beauty$btystdave, mean(beauty$age), 1) %*% beta.hat)
+)
+
+preds_age <- rbind(
+  data.frame(age = beauty$age, female = 0, pred = cbind(1, mean(beauty$btystdave), beauty$age, 0) %*% beta.hat),
+  data.frame(age = beauty$age, female = 1, pred = cbind(1, mean(beauty$btystdave), beauty$age, 1) %*% beta.hat)
+)
+
+# 3. Plot p1 (btystdave) with separate lines by female
+p1 <- ggplot(data = beauty, aes(x = btystdave, y = courseevaluation, color = factor(female))) + 
+  geom_point(alpha = 0.6) +
+  geom_abline(intercept = sim_int_bty_m, slope = sim_slp_bty, color = "#F8766D", alpha = 0.15) +
+  geom_abline(intercept = sim_int_bty_f, slope = sim_slp_bty, color = "#00BFC4", alpha = 0.15) +
+  geom_line(data = preds_bty, aes(y = pred), linewidth = 1.2) +
+  labs(title = "Beauty vs. Evaluation (at mean age)", color = "female")
+
+# 4. Plot p2 (age) with separate lines by female
+p2 <- ggplot(data = beauty, aes(x = age, y = courseevaluation, color = factor(female))) + 
+  geom_point(alpha = 0.6) +
+  geom_abline(intercept = sim_int_age_m, slope = sim_slp_age, color = "#F8766D", alpha = 0.15) +
+  geom_abline(intercept = sim_int_age_f, slope = sim_slp_age, color = "#00BFC4", alpha = 0.15) +
+  geom_line(data = preds_age, aes(y = pred), linewidth = 1.2) +
+  labs(title = "Age vs. Evaluation (at mean beauty)", color = "female")
+
+p1 + p2 + plot_layout(guides = "collect")
+```
+Note that because `female` is a binary variable, we do *not* plot the fitted regression line holding it at its average value - we hold the continuous variables at their mean value, but we stratify the binary/factor variables into groups. The reason is the `mean` value of `female` is nonsensical for a single observation, so the fitted regression line at the "mean" value of `female` would be hard to interpret.
 
 ::: {.callout-note appearance="minimal"}
 **b.**  Fit some other models, including beauty and also other input variables. Consider at least one model with interactions. For each model, state what the *predictors* are, and what the *inputs* are (see Section 2.1), and explain the meaning of each of its coefficients.
@@ -646,8 +787,8 @@ See also Felton, Mitchell, and Stinson (2003) for more on this topic.
 Okay, I think I have enough practice for now fitting models, but I'll do one with interactions and then I'll explain what a `predictor` is vs. `an input`.
 
 ```{r}
-reg <- lm(courseevaluation ~ btystdave + age + female, data=core_beauty_df)
-reg <- lm(courseevaluation ~ btystdave + age + female + minority + age*female + age*minority + minority*female, data=core_beauty_df)
+reg <- lm(courseevaluation ~ btystdave + age + female, data=beauty)
+reg <- lm(courseevaluation ~ btystdave + age + female + minority + age*female + age*minority + minority*female, data=beauty)
 summary(reg)
 ```
 It's a pretty interesting output, actually. 

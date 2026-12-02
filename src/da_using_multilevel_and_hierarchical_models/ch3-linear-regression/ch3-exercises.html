@@ -174,7 +174,7 @@ window.Quarto = {
 <li><label><input type="checkbox" checked="">Exercise 2</label></li>
 <li><label><input type="checkbox" checked="">Exercise 3</label></li>
 <li><label><input type="checkbox">Exercise 4</label></li>
-<li><label><input type="checkbox">Exercise 5</label></li>
+<li><label><input type="checkbox" checked="">Exercise 5</label></li>
 <li><label><input type="checkbox">Clean up content</label></li>
 <li><label><input type="checkbox">Clean up styling</label></li>
 <li><label><input type="checkbox">Read chapter</label></li>
@@ -755,6 +755,105 @@ residual sd = 1.00, R-Squared = 0.00</code></pre>
 </div>
 </div>
 </div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fit the regression</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">lm</span>(ppvt <span class="sc">~</span> momage, <span class="at">data=</span>iq.data)</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(reg)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = ppvt ~ momage, data = iq.data)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-67.109 -11.798   2.971  14.860  55.210 
+
+Coefficients:
+            Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)  67.7827     8.6880   7.802 5.42e-14 ***
+momage        0.8403     0.3786   2.219    0.027 *  
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 20.34 on 398 degrees of freedom
+Multiple R-squared:  0.01223,   Adjusted R-squared:  0.009743 
+F-statistic: 4.926 on 1 and 398 DF,  p-value: 0.02702</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Display the fitted values</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>beta.hat <span class="ot">&lt;-</span> <span class="fu">coef</span>(reg)</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Run 100 simulations of the beta coefficients for uncertainty</span></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a>reg.sims <span class="ot">&lt;-</span> <span class="fu">sim</span>(reg)</span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a>beta.sims <span class="ot">&lt;-</span> reg.sims<span class="sc">@</span>coef</span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="at">data=</span>iq.data, <span class="fu">aes</span>(<span class="at">x=</span>momage, <span class="at">y=</span>ppvt)) <span class="sc">+</span></span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">intercept=</span>beta.sims[,<span class="dv">1</span>],</span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a>              <span class="at">slope=</span>beta.sims[,<span class="dv">2</span>],</span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a>              <span class="at">color=</span><span class="st">"gray70"</span>,</span>
+<span id="cb31-12"><a href="#cb31-12" aria-hidden="true" tabindex="-1"></a>              <span class="at">alpha=</span><span class="fl">0.7</span>) <span class="sc">+</span></span>
+<span id="cb31-13"><a href="#cb31-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">intercept=</span>beta.hat[<span class="st">"(Intercept)"</span>],</span>
+<span id="cb31-14"><a href="#cb31-14" aria-hidden="true" tabindex="-1"></a>              <span class="at">slope=</span>beta.hat[<span class="st">"momage"</span>],</span>
+<span id="cb31-15"><a href="#cb31-15" aria-hidden="true" tabindex="-1"></a>              <span class="at">color=</span><span class="st">"black"</span>,</span>
+<span id="cb31-16"><a href="#cb31-16" aria-hidden="true" tabindex="-1"></a>              <span class="at">linewidth=</span><span class="fl">1.2</span>) <span class="sc">+</span></span>
+<span id="cb31-17"><a href="#cb31-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb31-18"><a href="#cb31-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggtitle</span>(<span class="st">"Fitted regression of child test scores on mother's age"</span>) <span class="sc">+</span></span>
+<span id="cb31-19"><a href="#cb31-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ylab</span>(<span class="st">"Child test scores"</span>) <span class="sc">+</span></span>
+<span id="cb31-20"><a href="#cb31-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">xlab</span>(<span class="st">"Mother's age"</span>)</span>
+<span id="cb31-21"><a href="#cb31-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-22"><a href="#cb31-22" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot residual plot and check assumptions</span></span>
+<span id="cb31-23"><a href="#cb31-23" aria-hidden="true" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">resid</span>(reg)</span>
+<span id="cb31-24"><a href="#cb31-24" aria-hidden="true" tabindex="-1"></a>max_resid <span class="ot">&lt;-</span> <span class="fu">max</span>(<span class="fu">abs</span>(res)) <span class="sc">*</span> <span class="fl">1.1</span></span>
+<span id="cb31-25"><a href="#cb31-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-26"><a href="#cb31-26" aria-hidden="true" tabindex="-1"></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="at">data=</span><span class="fu">cbind</span>(iq.data, <span class="at">res=</span>res, <span class="at">yhat=</span><span class="fu">fitted</span>(reg)), <span class="fu">aes</span>(<span class="at">x=</span>yhat,<span class="at">y=</span>res)) <span class="sc">+</span></span>
+<span id="cb31-27"><a href="#cb31-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb31-28"><a href="#cb31-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept=</span><span class="dv">0</span>, <span class="at">color=</span><span class="st">"red"</span>) <span class="sc">+</span></span>
+<span id="cb31-29"><a href="#cb31-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept=</span><span class="fu">c</span>(<span class="sc">-</span><span class="fu">sigma</span>(reg), <span class="fu">sigma</span>(reg)), <span class="at">color=</span><span class="st">"gray50"</span>, <span class="at">linetype=</span><span class="st">'dashed'</span>) <span class="sc">+</span></span>
+<span id="cb31-30"><a href="#cb31-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept=</span><span class="fu">c</span>(<span class="sc">-</span><span class="dv">2</span><span class="sc">*</span><span class="fu">sigma</span>(reg), <span class="dv">2</span><span class="sc">*</span><span class="fu">sigma</span>(reg)), <span class="at">color=</span><span class="st">"gray70"</span>, <span class="at">linetype=</span><span class="st">'dashed'</span>) <span class="sc">+</span></span>
+<span id="cb31-31"><a href="#cb31-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ylim</span>(<span class="sc">-</span>max_resid, max_resid) <span class="sc">+</span></span>
+<span id="cb31-32"><a href="#cb31-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggtitle</span>(<span class="st">"Fitted values vs. residuals"</span>) <span class="sc">+</span></span>
+<span id="cb31-33"><a href="#cb31-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ylab</span>(<span class="st">"Residuals"</span>) <span class="sc">+</span></span>
+<span id="cb31-34"><a href="#cb31-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">xlab</span>(<span class="st">"yhat"</span>)</span>
+<span id="cb31-35"><a href="#cb31-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-36"><a href="#cb31-36" aria-hidden="true" tabindex="-1"></a>p1 <span class="sc">+</span> p2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="ch3-exercises_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="1152"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Checking the assumptions on the fitted value residual plot:</p>
+<ul>
+<li>I don’t see any major concerns with regards to heteroscedasticity.</li>
+<li>There appears to be some clearly visible structure in the data, but this is mainly because the inputs are integer-valued (<code>momage</code>), causing the predicted outputs to fall along vertical bands. Aside from that, we don’t see any other major concerns of dependence or nonlinearity in our data.</li>
+<li>We also note that our model has terrible adjusted <span class="math inline">\(R^2\)</span> of <code>0.009743</code> so we’re basically predicting the mean and making a small (barely explanatory) adjustment.</li>
+</ul>
+<p>The slope coefficient is <code>0.8403</code> for <code>momage</code>: the interpretation is that for a 1 unit increase in <code>momage</code>, the predicted value of child’s test score increases by about <code>0.84</code>. However, we also note that there is a fair amount of uncertainty in the coefficient estimate, with a standard error of 0.3786. This means that a 95% CI for the <code>momage</code> coefficient would roughly range around <code>[0.098, 1.58]</code>. It’s statistically significant (CI doesn’t include 0) but it’s on the edge.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>coef.se <span class="ot">&lt;-</span> <span class="fu">se.coef</span>(reg)</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(beta.hat[<span class="st">"momage"</span>] <span class="sc">-</span> <span class="fl">1.96</span> <span class="sc">*</span> coef.se[<span class="st">"momage"</span>], beta.hat[<span class="st">"momage"</span>] <span class="sc">+</span> <span class="fl">1.96</span> <span class="sc">*</span> coef.se[<span class="st">"momage"</span>])</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    momage     momage 
+0.09821528 1.58233046 </code></pre>
+</div>
+</div>
+<p><strong>When would you recommend that a mother give birth?</strong></p>
+<p>Assuming that the goal is to maximize the child’s test score at age 3, the recommendation based on our model is for mothers to wait as long as possible to give birth. My practical recommendation (assuming this goal) would be for mothers to wait as long as possible to give birth, subject to the recommendation of a doctor! As we know, life is a multi-objective optimization problem, and we also know that there are practical considerations for giving birth - with that being said, I forgot to do something really important, which is to check the range of <code>momage</code> in our dataset.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="fu">range</span>(iq.data<span class="sc">$</span>momage)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 17 29</code></pre>
+</div>
+</div>
+<p>After doing so, we see that our dataset only spans <code>momage</code> between [17, 29]. This is really important and helps answer the next question about the assumptions we are making in providing these recommendations.</p>
+<p><strong>What are you assuming in making these recommendations?</strong></p>
+<ul>
+<li>Relationship extrapolates - we are assuming that the relationship between <code>momage</code> and child’s test score extrapolates beyond the range of the inputs seen in our training data. If, in actuality, the relationship between <code>momage</code> and child test scores reverses after age 29, our recommendation could lead someone astray by waiting “as long as possible” to give birth.</li>
+<li>Model is specified correctly -we are assuming a <strong>causal association</strong> between the two variables, and we are also assuming there is no <strong>omitted variable bias</strong> - it could be in fact that there is a third factor that is not included in our model that is the real causal factor behind the positive relationship we see behind mom age and child’s test score. For example, it could be that in general, women that live in wealthy zip codes tend to give birth at an older age, but that when controlling for the level of wealth, there is actually a negative relationship between <code>momage</code> and child’s test score.</li>
+</ul>
 <div class="callout callout-style-simple callout-note no-icon">
 <div class="callout-body d-flex">
 <div class="callout-icon-container">
@@ -765,6 +864,32 @@ residual sd = 1.00, R-Squared = 0.00</code></pre>
 </div>
 </div>
 </div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">lm</span>(ppvt <span class="sc">~</span> ., <span class="at">data=</span>iq.data)</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(reg)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = ppvt ~ ., data = iq.data)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-61.763 -13.130   2.495  14.620  55.610 
+
+Coefficients:
+            Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)  69.1554     8.5706   8.069 8.51e-15 ***
+educ_cat      4.7114     1.3165   3.579 0.000388 ***
+momage        0.3433     0.3981   0.862 0.389003    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 20.05 on 397 degrees of freedom
+Multiple R-squared:  0.04309,   Adjusted R-squared:  0.03827 
+F-statistic: 8.939 on 2 and 397 DF,  p-value: 0.0001594</code></pre>
+</div>
+</div>
+<p>After including mother’s education in the model, <code>momage</code> is no longer significant and <code>educ_cat</code> has a strong positive association with the outcome. Based off of this new information, we would recommend that what is most important is for the mother to obtain as high of an educational level as possible before giving birth, not necessarily the age by itself. However, the same assumptions of causality and no omitted variables bias from the previous section still apply.</p>
 <div class="callout callout-style-simple callout-note no-icon">
 <div class="callout-body d-flex">
 <div class="callout-icon-container">
@@ -801,9 +926,9 @@ residual sd = 1.00, R-Squared = 0.00</code></pre>
 </div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Load dataset</span></span>
-<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>beauty <span class="ot">&lt;-</span> <span class="fu">read.table</span>(<span class="st">"./data/beauty/ProfEvaltnsBeautyPublic.csv"</span>, <span class="at">sep=</span><span class="st">","</span>, <span class="at">header=</span><span class="cn">TRUE</span>)</span>
-<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(beauty)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Load dataset</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>beauty <span class="ot">&lt;-</span> <span class="fu">read.table</span>(<span class="st">"./data/beauty/ProfEvaltnsBeautyPublic.csv"</span>, <span class="at">sep=</span><span class="st">","</span>, <span class="at">header=</span><span class="cn">TRUE</span>)</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(beauty)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> [1] "tenured"           "profnumber"        "minority"         
  [4] "age"               "beautyf2upper"     "beautyflowerdiv"  
@@ -888,9 +1013,9 @@ residual sd = 1.00, R-Squared = 0.00</code></pre>
 </table>
 <p>We’re going to isolate the data we use in this exercise to the core dataset.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>core_vars <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">'courseevaluation'</span>, <span class="st">'btystdave'</span>, <span class="st">'female'</span>, <span class="st">'age'</span>, <span class="st">'minority'</span>, <span class="st">'nonenglish'</span>, <span class="st">'lower'</span>, <span class="st">'course_id'</span>)</span>
-<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>core_beauty_df <span class="ot">&lt;-</span> beauty[<span class="fu">colnames</span>(beauty) <span class="sc">%in%</span> core_vars]</span>
-<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(core_beauty_df)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>core_vars <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">'courseevaluation'</span>, <span class="st">'btystdave'</span>, <span class="st">'female'</span>, <span class="st">'age'</span>, <span class="st">'minority'</span>, <span class="st">'nonenglish'</span>, <span class="st">'lower'</span>, <span class="st">'course_id'</span>)</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a>beauty <span class="ot">&lt;-</span> beauty[<span class="fu">colnames</span>(beauty) <span class="sc">%in%</span> core_vars]</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(beauty)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>  minority age  btystdave courseevaluation female lower nonenglish
 1        1  36  0.2015666              4.3      1     0          0
@@ -903,13 +1028,13 @@ residual sd = 1.00, R-Squared = 0.00</code></pre>
 </div>
 <p>Okay, now I think we’re ready to fit the regression on the smaller dataset. We’re going to start off just by including 3 predictors, to keep in simple.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fit course evaluation against all other columns</span></span>
-<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">lm</span>(courseevaluation <span class="sc">~</span> btystdave <span class="sc">+</span> age <span class="sc">+</span> female, <span class="at">data=</span>core_beauty_df)</span>
-<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(reg)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fit course evaluation against all other columns</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">lm</span>(courseevaluation <span class="sc">~</span> btystdave <span class="sc">+</span> age <span class="sc">+</span> female, <span class="at">data=</span>beauty)</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(reg)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Call:
-lm(formula = courseevaluation ~ btystdave + age + female, data = core_beauty_df)
+lm(formula = courseevaluation ~ btystdave + age + female, data = beauty)
 
 Residuals:
      Min       1Q   Median       3Q      Max 
@@ -943,25 +1068,25 @@ F-statistic: 11.18 on 3 and 459 DF,  p-value: 4.305e-07</code></pre>
 </ul>
 <p>Plotting the residuals vs fitted values:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot residuals vs. fitted values:</span></span>
-<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">resid</span>(reg)</span>
-<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>yhat <span class="ot">&lt;-</span> <span class="fu">fitted</span>(reg)</span>
-<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>max_resid <span class="ot">&lt;-</span> <span class="fu">max</span>(<span class="fu">abs</span>(res)) <span class="sc">*</span> <span class="fl">1.1</span></span>
-<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Get residual standard error (divides by n-p-1, as opposed to sd(res) which only divides by n-1)</span></span>
-<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>rse <span class="ot">&lt;-</span> <span class="fu">sigma</span>(reg)</span>
-<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(<span class="fu">data.frame</span>(<span class="at">yhat=</span>yhat, <span class="at">res=</span>res), <span class="fu">aes</span>(<span class="at">x=</span>yhat, <span class="at">y=</span>res)) <span class="sc">+</span></span>
-<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ylim</span>(<span class="sc">-</span>max_resid, max_resid) <span class="sc">+</span></span>
-<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggtitle</span>(<span class="st">"Fitted values vs. residuals"</span>) <span class="sc">+</span></span>
-<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept=</span><span class="dv">0</span>, <span class="at">color=</span><span class="st">"red"</span>) <span class="sc">+</span></span>
-<span id="cb35-14"><a href="#cb35-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept=</span><span class="fu">c</span>(<span class="sc">-</span>rse, rse), <span class="at">color=</span><span class="st">"gray50"</span>) <span class="sc">+</span></span>
-<span id="cb35-15"><a href="#cb35-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept=</span><span class="fu">c</span>(<span class="sc">-</span><span class="dv">2</span><span class="sc">*</span>rse, <span class="dv">2</span><span class="sc">*</span>rse), <span class="at">color=</span><span class="st">"gray70"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot residuals vs. fitted values:</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">resid</span>(reg)</span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a>yhat <span class="ot">&lt;-</span> <span class="fu">fitted</span>(reg)</span>
+<span id="cb44-4"><a href="#cb44-4" aria-hidden="true" tabindex="-1"></a>max_resid <span class="ot">&lt;-</span> <span class="fu">max</span>(<span class="fu">abs</span>(res)) <span class="sc">*</span> <span class="fl">1.1</span></span>
+<span id="cb44-5"><a href="#cb44-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-6"><a href="#cb44-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Get residual standard error (divides by n-p-1, as opposed to sd(res) which only divides by n-1)</span></span>
+<span id="cb44-7"><a href="#cb44-7" aria-hidden="true" tabindex="-1"></a>rse <span class="ot">&lt;-</span> <span class="fu">sigma</span>(reg)</span>
+<span id="cb44-8"><a href="#cb44-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb44-9"><a href="#cb44-9" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(<span class="fu">data.frame</span>(<span class="at">yhat=</span>yhat, <span class="at">res=</span>res), <span class="fu">aes</span>(<span class="at">x=</span>yhat, <span class="at">y=</span>res)) <span class="sc">+</span></span>
+<span id="cb44-10"><a href="#cb44-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb44-11"><a href="#cb44-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ylim</span>(<span class="sc">-</span>max_resid, max_resid) <span class="sc">+</span></span>
+<span id="cb44-12"><a href="#cb44-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggtitle</span>(<span class="st">"Fitted values vs. residuals"</span>) <span class="sc">+</span></span>
+<span id="cb44-13"><a href="#cb44-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept=</span><span class="dv">0</span>, <span class="at">color=</span><span class="st">"red"</span>) <span class="sc">+</span></span>
+<span id="cb44-14"><a href="#cb44-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept=</span><span class="fu">c</span>(<span class="sc">-</span>rse, rse), <span class="at">color=</span><span class="st">"gray50"</span>) <span class="sc">+</span></span>
+<span id="cb44-15"><a href="#cb44-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept=</span><span class="fu">c</span>(<span class="sc">-</span><span class="dv">2</span><span class="sc">*</span>rse, <span class="dv">2</span><span class="sc">*</span>rse), <span class="at">color=</span><span class="st">"gray70"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="ch3-exercises_files/figure-html/unnamed-chunk-21-1.png" class="img-fluid figure-img" width="1152"></p>
+<p><img src="ch3-exercises_files/figure-html/unnamed-chunk-27-1.png" class="img-fluid figure-img" width="1152"></p>
 </figure>
 </div>
 </div>
@@ -971,6 +1096,64 @@ F-statistic: 11.18 on 3 and 459 DF,  p-value: 4.305e-07</code></pre>
 <li>There are a handful of outliers on the negative end, but nothing extreme.</li>
 <li>We would need to plot the residuals vs.&nbsp;the predictors to fully evaluate concerns of nonlinearity, dependence, and heteroscedasticity as well as note any high-leverage observations but for now we’ll skip as the problem doesn’t call for it.</li>
 </ul>
+<p>We’ll finish off by also displaying the fitted model graphically:</p>
+<p><em>Note: Gemini helped me iterate the following code block.</em></p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run 100 simulations of the beta coefficients.</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a>reg.sims <span class="ot">&lt;-</span> <span class="fu">sim</span>(reg)</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Extract the simulated beta values</span></span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a>beta.sims <span class="ot">&lt;-</span> reg.sims<span class="sc">@</span>coef</span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a>beta.hat <span class="ot">&lt;-</span> <span class="fu">coef</span>(reg)</span>
+<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Calculate simulated intercepts for female = 0 and female = 1 separately</span></span>
+<span id="cb45-9"><a href="#cb45-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Varying btystdave (age held at mean)</span></span>
+<span id="cb45-10"><a href="#cb45-10" aria-hidden="true" tabindex="-1"></a>sim_int_bty_m <span class="ot">&lt;-</span> beta.sims[, <span class="dv">1</span>] <span class="sc">+</span> beta.sims[, <span class="dv">3</span>] <span class="sc">*</span> <span class="fu">mean</span>(beauty<span class="sc">$</span>age) <span class="sc">+</span> beta.sims[, <span class="dv">4</span>] <span class="sc">*</span> <span class="dv">0</span></span>
+<span id="cb45-11"><a href="#cb45-11" aria-hidden="true" tabindex="-1"></a>sim_int_bty_f <span class="ot">&lt;-</span> beta.sims[, <span class="dv">1</span>] <span class="sc">+</span> beta.sims[, <span class="dv">3</span>] <span class="sc">*</span> <span class="fu">mean</span>(beauty<span class="sc">$</span>age) <span class="sc">+</span> beta.sims[, <span class="dv">4</span>] <span class="sc">*</span> <span class="dv">1</span></span>
+<span id="cb45-12"><a href="#cb45-12" aria-hidden="true" tabindex="-1"></a>sim_slp_bty   <span class="ot">&lt;-</span> beta.sims[, <span class="dv">2</span>]</span>
+<span id="cb45-13"><a href="#cb45-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-14"><a href="#cb45-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Varying age (btystdave held at mean)</span></span>
+<span id="cb45-15"><a href="#cb45-15" aria-hidden="true" tabindex="-1"></a>sim_int_age_m <span class="ot">&lt;-</span> beta.sims[, <span class="dv">1</span>] <span class="sc">+</span> beta.sims[, <span class="dv">2</span>] <span class="sc">*</span> <span class="fu">mean</span>(beauty<span class="sc">$</span>btystdave) <span class="sc">+</span> beta.sims[, <span class="dv">4</span>] <span class="sc">*</span> <span class="dv">0</span></span>
+<span id="cb45-16"><a href="#cb45-16" aria-hidden="true" tabindex="-1"></a>sim_int_age_f <span class="ot">&lt;-</span> beta.sims[, <span class="dv">1</span>] <span class="sc">+</span> beta.sims[, <span class="dv">2</span>] <span class="sc">*</span> <span class="fu">mean</span>(beauty<span class="sc">$</span>btystdave) <span class="sc">+</span> beta.sims[, <span class="dv">4</span>] <span class="sc">*</span> <span class="dv">1</span></span>
+<span id="cb45-17"><a href="#cb45-17" aria-hidden="true" tabindex="-1"></a>sim_slp_age   <span class="ot">&lt;-</span> beta.sims[, <span class="dv">3</span>]</span>
+<span id="cb45-18"><a href="#cb45-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-19"><a href="#cb45-19" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Calculate point-estimate prediction lines for each group</span></span>
+<span id="cb45-20"><a href="#cb45-20" aria-hidden="true" tabindex="-1"></a>preds_bty <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb45-21"><a href="#cb45-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">btystdave =</span> beauty<span class="sc">$</span>btystdave, <span class="at">female =</span> <span class="dv">0</span>, <span class="at">pred =</span> <span class="fu">cbind</span>(<span class="dv">1</span>, beauty<span class="sc">$</span>btystdave, <span class="fu">mean</span>(beauty<span class="sc">$</span>age), <span class="dv">0</span>) <span class="sc">%*%</span> beta.hat),</span>
+<span id="cb45-22"><a href="#cb45-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">btystdave =</span> beauty<span class="sc">$</span>btystdave, <span class="at">female =</span> <span class="dv">1</span>, <span class="at">pred =</span> <span class="fu">cbind</span>(<span class="dv">1</span>, beauty<span class="sc">$</span>btystdave, <span class="fu">mean</span>(beauty<span class="sc">$</span>age), <span class="dv">1</span>) <span class="sc">%*%</span> beta.hat)</span>
+<span id="cb45-23"><a href="#cb45-23" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb45-24"><a href="#cb45-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-25"><a href="#cb45-25" aria-hidden="true" tabindex="-1"></a>preds_age <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb45-26"><a href="#cb45-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">age =</span> beauty<span class="sc">$</span>age, <span class="at">female =</span> <span class="dv">0</span>, <span class="at">pred =</span> <span class="fu">cbind</span>(<span class="dv">1</span>, <span class="fu">mean</span>(beauty<span class="sc">$</span>btystdave), beauty<span class="sc">$</span>age, <span class="dv">0</span>) <span class="sc">%*%</span> beta.hat),</span>
+<span id="cb45-27"><a href="#cb45-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">age =</span> beauty<span class="sc">$</span>age, <span class="at">female =</span> <span class="dv">1</span>, <span class="at">pred =</span> <span class="fu">cbind</span>(<span class="dv">1</span>, <span class="fu">mean</span>(beauty<span class="sc">$</span>btystdave), beauty<span class="sc">$</span>age, <span class="dv">1</span>) <span class="sc">%*%</span> beta.hat)</span>
+<span id="cb45-28"><a href="#cb45-28" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb45-29"><a href="#cb45-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-30"><a href="#cb45-30" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Plot p1 (btystdave) with separate lines by female</span></span>
+<span id="cb45-31"><a href="#cb45-31" aria-hidden="true" tabindex="-1"></a>p1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="at">data =</span> beauty, <span class="fu">aes</span>(<span class="at">x =</span> btystdave, <span class="at">y =</span> courseevaluation, <span class="at">color =</span> <span class="fu">factor</span>(female))) <span class="sc">+</span> </span>
+<span id="cb45-32"><a href="#cb45-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.6</span>) <span class="sc">+</span></span>
+<span id="cb45-33"><a href="#cb45-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">intercept =</span> sim_int_bty_m, <span class="at">slope =</span> sim_slp_bty, <span class="at">color =</span> <span class="st">"#F8766D"</span>, <span class="at">alpha =</span> <span class="fl">0.15</span>) <span class="sc">+</span></span>
+<span id="cb45-34"><a href="#cb45-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">intercept =</span> sim_int_bty_f, <span class="at">slope =</span> sim_slp_bty, <span class="at">color =</span> <span class="st">"#00BFC4"</span>, <span class="at">alpha =</span> <span class="fl">0.15</span>) <span class="sc">+</span></span>
+<span id="cb45-35"><a href="#cb45-35" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> preds_bty, <span class="fu">aes</span>(<span class="at">y =</span> pred), <span class="at">linewidth =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
+<span id="cb45-36"><a href="#cb45-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Beauty vs. Evaluation (at mean age)"</span>, <span class="at">color =</span> <span class="st">"female"</span>)</span>
+<span id="cb45-37"><a href="#cb45-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-38"><a href="#cb45-38" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Plot p2 (age) with separate lines by female</span></span>
+<span id="cb45-39"><a href="#cb45-39" aria-hidden="true" tabindex="-1"></a>p2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(<span class="at">data =</span> beauty, <span class="fu">aes</span>(<span class="at">x =</span> age, <span class="at">y =</span> courseevaluation, <span class="at">color =</span> <span class="fu">factor</span>(female))) <span class="sc">+</span> </span>
+<span id="cb45-40"><a href="#cb45-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">alpha =</span> <span class="fl">0.6</span>) <span class="sc">+</span></span>
+<span id="cb45-41"><a href="#cb45-41" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">intercept =</span> sim_int_age_m, <span class="at">slope =</span> sim_slp_age, <span class="at">color =</span> <span class="st">"#F8766D"</span>, <span class="at">alpha =</span> <span class="fl">0.15</span>) <span class="sc">+</span></span>
+<span id="cb45-42"><a href="#cb45-42" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">intercept =</span> sim_int_age_f, <span class="at">slope =</span> sim_slp_age, <span class="at">color =</span> <span class="st">"#00BFC4"</span>, <span class="at">alpha =</span> <span class="fl">0.15</span>) <span class="sc">+</span></span>
+<span id="cb45-43"><a href="#cb45-43" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> preds_age, <span class="fu">aes</span>(<span class="at">y =</span> pred), <span class="at">linewidth =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
+<span id="cb45-44"><a href="#cb45-44" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">"Age vs. Evaluation (at mean beauty)"</span>, <span class="at">color =</span> <span class="st">"female"</span>)</span>
+<span id="cb45-45"><a href="#cb45-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-46"><a href="#cb45-46" aria-hidden="true" tabindex="-1"></a>p1 <span class="sc">+</span> p2 <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">guides =</span> <span class="st">"collect"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="ch3-exercises_files/figure-html/unnamed-chunk-28-1.png" class="img-fluid figure-img" width="1152"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Note that because <code>female</code> is a binary variable, we do <em>not</em> plot the fitted regression line holding it at its average value - we hold the continuous variables at their mean value, but we stratify the binary/factor variables into groups. The reason is the <code>mean</code> value of <code>female</code> is nonsensical for a single observation, so the fitted regression line at the “mean” value of <code>female</code> would be hard to interpret.</p>
 <div class="callout callout-style-simple callout-note no-icon">
 <div class="callout-body d-flex">
 <div class="callout-icon-container">
@@ -984,14 +1167,14 @@ F-statistic: 11.18 on 3 and 459 DF,  p-value: 4.305e-07</code></pre>
 </div>
 <p>Okay, I think I have enough practice for now fitting models, but I’ll do one with interactions and then I’ll explain what a <code>predictor</code> is vs.&nbsp;<code>an input</code>.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">lm</span>(courseevaluation <span class="sc">~</span> btystdave <span class="sc">+</span> age <span class="sc">+</span> female, <span class="at">data=</span>core_beauty_df)</span>
-<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">lm</span>(courseevaluation <span class="sc">~</span> btystdave <span class="sc">+</span> age <span class="sc">+</span> female <span class="sc">+</span> minority <span class="sc">+</span> age<span class="sc">*</span>female <span class="sc">+</span> age<span class="sc">*</span>minority <span class="sc">+</span> minority<span class="sc">*</span>female, <span class="at">data=</span>core_beauty_df)</span>
-<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(reg)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">lm</span>(courseevaluation <span class="sc">~</span> btystdave <span class="sc">+</span> age <span class="sc">+</span> female, <span class="at">data=</span>beauty)</span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">lm</span>(courseevaluation <span class="sc">~</span> btystdave <span class="sc">+</span> age <span class="sc">+</span> female <span class="sc">+</span> minority <span class="sc">+</span> age<span class="sc">*</span>female <span class="sc">+</span> age<span class="sc">*</span>minority <span class="sc">+</span> minority<span class="sc">*</span>female, <span class="at">data=</span>beauty)</span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(reg)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Call:
 lm(formula = courseevaluation ~ btystdave + age + female + minority + 
-    age * female + age * minority + minority * female, data = core_beauty_df)
+    age * female + age * minority + minority * female, data = beauty)
 
 Residuals:
      Min       1Q   Median       3Q      Max 
