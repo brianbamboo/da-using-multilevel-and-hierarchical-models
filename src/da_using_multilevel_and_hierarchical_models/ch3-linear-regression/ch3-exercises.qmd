@@ -72,10 +72,10 @@ I spent a lot of time *talking* about the value of prioritizing *life* over work
 Anyway, that's enough on that for now. I'll probably reflect independently on the decision to take an intentional break separately, in another post, somewhere else, but I wanted to share this initial reflection as I embark on this journey.
 
 # Checklist
-- [ ] Exercise 1
+- [x] Exercise 1
 - [x] Exercise 2
 - [x] Exercise 3
-- [ ] Exercise 4
+- [x] Exercise 4
 - [x] Exercise 5
 - [ ] Clean up content
 - [ ] Clean up styling
@@ -124,11 +124,7 @@ test <- df[41:60,]
 reg <- lm(y ~ x1 + x2, data=train)
 summary(reg)
 ```
-
-```{r}
-# Predict y for the test dataset
-test_preds <- predict(reg, newdata=test, interval="prediction", level=0.95)
-```
+Holding $x_2$ constant, a 1-unit increase in $x_1$ is associated with a 0.51 increase in $y$ (SE = 0.05); holding $x_1$ constant, a 1-unit increase in $x_2$ increases $y$ by 0.81 (SE = 0.02). The model explains 97.2% of variance ($R^2$ = 0.972) with a residual standard error of $\hat{\sigma} = 0.90$.
 
   
 ::: {.callout-note appearance="minimal"}
@@ -175,11 +171,16 @@ Okay, but note that this isn't exactly what we have, which is a multivariate reg
 What it does is it first simulates the values of the $\beta$ coefficients themselves by using the `sim` function. 
     
 ::: {.callout-note appearance="minimal"}
-What does the `sim` function do, exactly?
-*[**TO COMPLETE]**
+**What does the `sim` function do, exactly?**
+arm::sim(reg) simulates plausible parameter draws $(\beta, \sigma)$ from the model's posterior distribution (assuming a flat noninformative prior):
+
+1. It first draws residual variance $\sigma^2$ from an inverse-$\chi^2$ distribution based on the residual sum of squares and degrees of freedom $(n - k)$.
+2. Given each simulated $\sigma$, it draws a coefficient vector $\beta$ from a multivariate normal distribution centered at $\hat{\beta}$ with covariance matrix $\sigma^2 (X^T X)^{-1}$.
+
+In short, it propagates both estimation uncertainty in $\hat{\beta}$ and uncertainty in σ into simulated regression lines—giving us a visual band of plausible fitted lines rather than a single overconfident line.
 :::
 
-After simulating the values of beta, it uses the *simulated* values of beta, multiplies them against the input predictors while fixing `x1` and `x2` at their average values. This gives us a *matrix* of `y` value using the *simulated* values of beta.
+After simulating the values of beta, it uses the *simulated* values of beta, multiplies them against the input predictors while fixing `x1` and `x2` at their average values. This gives us a *matrix* of `yhat` value using the *simulated* values of beta.
     
 ::: {.callout-note appearance="minimal"}
 Why use the simulated values of beta?
@@ -187,11 +188,11 @@ Why use the simulated values of beta?
 
 I have no idea. So what we're going to do is plot two things in order to compare them:
   
-  * First, we're going to plot `y` against `x1` holding `x2` at its mean value using the computed regression coefficients.
-  * Then, we're going to plot `y` against `x1` holding `x2` at its mean value using the simulated regression coefficients.
+  * First, we're going to plot `yhat` against `x1` holding `x2` at its mean value using the computed regression coefficients.
+  * Then, we're going to plot `yhat` against `x1` holding `x2` at its mean value using the simulated regression coefficients.
 
 
-Ah, just in describing it I understand why we're using the simulated regression coefficients. Because the simulated regression coefficients give us many values of `y`, in our plot we're able to plot the mean `y` curve with uncertainty represented. I'll show you what I mean by that. 
+Ah, just in describing it I understand why we're using the simulated regression coefficients. Because the simulated regression coefficients give us many values of `yhat`, in our plot we're able to plot the mean `yhat` curve with uncertainty represented. I'll show you what I mean by that. 
   
   
 ```{r}
@@ -225,7 +226,7 @@ p1 <- ggplot(data=train, aes(x=x1, y=y)) +
     linetype = "dashed",
     linewidth = 1
   ) + 
-  ggtitle("x1 vs. y, x2 fixed at mean")
+  ggtitle("x1 vs. yhat, x2 fixed at mean")
 
 
 p2 <- ggplot(data=train, aes(x=x2, y=y)) + 
@@ -244,7 +245,7 @@ p2 <- ggplot(data=train, aes(x=x2, y=y)) +
     linetype = "dashed",
     linewidth = 1,
   ) +
-  ggtitle("x2 vs. y, x1 fixed at mean") +
+  ggtitle("x2 vs. yhat, x1 fixed at mean") +
   scale_color_manual(
     name = "Model",
     values = c(
@@ -270,11 +271,12 @@ The first thing we want to note is how the output changes in the multivariate co
 c(univariate=coef(reg1)["x1"], multivariate=coef(reg)["x1"])
 c(univariate=coef(reg2)["x2"], multivariate=coef(reg)["x2"])
 ```
+
 Okay, next up is for us to demonstrate why it's helpful to run simulations to demonstrate the uncertainty in the prediction. We'll do that in the code block below.
 
 ```{r}
 # Run 100 simulations of the beta coefficients.
-reg.sims <- sim(reg)
+reg.sims <- sim(reg, n.sims=100)
 
 # Extract the simulated beta values
 beta.sims <- reg.sims@coef
@@ -301,7 +303,7 @@ p1 <- ggplot(data=train, aes(x=x1, y=y)) +
     color='black',
     linewidth=1
   ) +
-  ggtitle("x1 vs. y, x2 fixed at mean")
+  ggtitle("x1 vs. yhat, x2 fixed at mean")
 
 p2 <- ggplot(data=train, aes(x=x2, y=y)) + 
   geom_point() +
@@ -317,10 +319,11 @@ p2 <- ggplot(data=train, aes(x=x2, y=y)) +
     color='black',
     linewidth=1
   ) +
-  ggtitle("x2 vs. y, x1 fixed at mean")
+  ggtitle("x2 vs. yhat, x1 fixed at mean")
 
 p1 + p2
 ```
+
 ::: {.callout-note appearance="minimal"}
 **c.** Make a residual plot for this model. Do the assumptions appear to be met?
 :::
@@ -342,7 +345,7 @@ resid_x2 <- data.frame(x2=train$x2, resid=resid(reg))
 resid_preds <- data.frame(y_hat=preds, resid=resid(reg))
 
 # Calculate max residuals to center residual plots
-max_resid <- max(resid(reg)) * 1.05
+max_resid <- max(abs(resid(reg))) * 1.05
 
 # Extract residual standard error to add 1-sd, 2-sd bounds
 rse <- sigma(reg)
@@ -379,7 +382,7 @@ As a reminder, residual plots help us check a few things:
 
 * Linearity (model shape assumption)
 * Independence of errors assumption
-* Homoscedasticitiy of errors assumption
+* Homoscedasticity of errors assumption
 * Outliers & high leverage observations
 
 Looking at the residuals plots, we note the following with regards to the 4 points above:
@@ -403,13 +406,63 @@ On the other hand, a **high-leverage observation** is defined by distance on the
 **d.**  Make predictions for the remaining 20 data points in the file. How confident do you feel about these predictions?
 :::
 
-Okay, I already did this earlier in the `test_preds` variable.
+```{r}
+# Predict y for the test dataset
+test_preds <- predict(reg, newdata=test, interval="prediction", level=0.95)
+
+# Combine test inputs (x1, x2) with predictions (fit, lwr, upr)
+test_preds_df <- cbind(test, test_preds)
+head(test_preds_df)
+```
 
 ```{r}
-test_preds_df <- cbind(test, test_preds)
+# Combine train and test inputs to compare coverage
+train_plot <- data.frame(x1 = train$x1, x2 = train$x2, set = "Train (n=40)")
+test_plot  <- data.frame(x1 = test$x1,  x2 = test$x2,  set = "Test (n=20)")
+all_inputs <- rbind(train_plot, test_plot)
 
-ggplot(test_preds_df, aes=x1, y=fit) 
+# Plot 1: Are test inputs inside the training data range?
+p1 <- ggplot(all_inputs, aes(x = x1, y = x2, color = set)) +
+  geom_point(size = 2.5, alpha = 0.85) +
+  scale_color_manual(values = c("Train (n=40)" = "gray40", "Test (n=20)" = "red")) +
+  labs(
+    title = "Predictor Space: Train vs. Test",
+    subtitle = "Checks for extrapolation in (x1, x2)",
+    x = "x1",
+    y = "x2",
+    color = NULL
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+# Plot 2: Training Residuals vs. Fitted (Symmetric y-limits)
+train_diag <- data.frame(
+  fitted = fitted(reg),
+  residual = resid(reg)
+)
+
+max_res <- max(abs(train_diag$residual))
+
+p2 <- ggplot(train_diag, aes(x = fitted, y = residual)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red", linewidth = 1) +
+  geom_point(alpha = 0.85) +
+  ylim(-max_res, max_res) +
+  labs(
+    title = "Training Residuals vs. Fitted",
+    subtitle = "Curvature = linear model misspecification",
+    x = "Fitted y (Train)",
+    y = "Residual"
+  ) +
+  theme_minimal()
+
+p1 + p2
 ```
+Okay, the code above was generated with the help of Gemini. There are few things we check to decide whether we can trust the model:
+
+* **Model misspecification** - First is we check the residual plots for model misspecification - we've repeated the residual vs. fitted plot here but as noted above our model passed these checks.
+* **Model extrapolation** - We also check the test predictor space for overlap with the training predictor space. If the predictors spaces do not overlap, there is risk that the trained model does not extrapolate well to predictor spaces it was not trained on - in our case, the predictor spaces overlap well, so this is not a concern.
+* **Uncertainty and error scale** - this is actually not a comment on whether to trust our *model*, but rather a comment on how much to trust any particular predicted point estimate - we should also take into account the width of the prediction intervals and internalize the uncertainty associated with the predictions.
+
 
 ## Exercise 2
 2. Suppose that, for a certain population, we can predict log earnings from log height as follows:
@@ -456,7 +509,7 @@ $$\text{Var}(\hat{y}) = \beta_1^2 \cdot \text{Var}(\ln\text{height})$$
 $$= 0.8^2 * 0.05^2 = 0.0016$$
 Then, computing $R^2$ is straightforward:
 
-$$R^2 =  \frac{\text{Var}(\hat{y})}{\text{Var}(\hat{y})+\hat{\sigma}^2}=\frac{0.0016}{0.0016 + (0.0486)^2}=40.3\%$$
+$$R^2 =  \frac{\text{Var}(\hat{y})}{\text{Var}(\hat{y})+\hat{\sigma}^2}=\frac{0.0016}{0.0016 + (0.0486)^2}=40.4\%$$
 
 **Note**: there's actually a nuance here that I glossed over: while the classic formula for $R^2$ is $1-\frac{SS_{error}}{SS_{total}}$, Gelman and Hill use a variance-based formulation, which I switched to above:
 $$\frac{\text{Var}(\hat{y})}{\text{Var}(\hat{y})+\hat{\sigma}^2}$$
@@ -466,7 +519,7 @@ $$\frac{\text{Var}(\hat{y})}{\text{Var}(\hat{y})+\hat{\sigma}^2}$$
 We use the variance-based formulation for a few reasons:
 
 * Works without a sample size ($n$)
-* Connects directly to model parameters: It expresses R^2 transparently as the ratio of signal variance to total variance.
+* Connects directly to model parameters: It expresses $R^2$ transparently as the ratio of signal variance to total variance.
 * Avoids degrees-of-freedom clutter
 * Generalizes to complex models
 
@@ -589,6 +642,7 @@ p2 <- ggplot(data=cbind(iq.data, res=res, yhat=fitted(reg)), aes(x=yhat,y=res)) 
 
 p1 + p2
 ```
+
 Checking the assumptions on the fitted value residual plot:
 
 * I don't see any major concerns with regards to heteroscedasticity.
@@ -622,17 +676,97 @@ After doing so, we see that our dataset only spans `momage` between [17, 29]. Th
 :::
 
 ```{r}
-reg <- lm(ppvt ~ ., data=iq.data)
-summary(reg)
+# Fit non-factor model
+reg_num <- lm(ppvt ~ educ_cat + momage, data = iq.data)
+summary(reg_num)
 ```
+
+```{r}
+iq_plot_num <- cbind(iq.data, yhat = fitted(reg_num), res = resid(reg_num))
+
+
+# Plot 1: Data and evenly spaced parallel fitted lines
+p1 <- ggplot(iq_plot_num, aes(x = momage, y = ppvt, color = factor(educ_cat), group = educ_cat)) +
+  geom_point(alpha = 0.7) +
+  geom_line(aes(y = yhat), linewidth = 1) +
+  labs(
+    title = "Child Test Scores vs. Mother's Age (Numeric educ_cat)",
+    subtitle = "Evenly spaced parallel lines (slope = 0.34, step = +4.71)",
+    x = "Mother's Age",
+    y = "Child Test Score (PPVT)",
+    color = "Education Level"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+# Plot 2: Fitted Values vs. Residuals
+max_resid <- max(abs(iq_plot_num$res)) * 1.1
+rse <- sigma(reg_num)
+
+p2 <- ggplot(iq_plot_num, aes(x = yhat, y = res)) +
+  geom_point(alpha = 0.7) +
+  geom_hline(yintercept = 0, color = "red") +
+  geom_hline(yintercept = c(-rse, rse), color = "gray50", linetype = "dashed") +
+  geom_hline(yintercept = c(-2 * rse, 2 * rse), color = "gray70", linetype = "dashed") +
+  ylim(-max_resid, max_resid) +
+  labs(
+    title = "Fitted Values vs. Residuals",
+    x = "Fitted Value (yhat)",
+    y = "Residuals"
+  ) +
+  theme_minimal()
+
+p1 + p2
+```
+
+Interpreting both slope coefficients: 
+
+* Holding `momage` constant, each 1-level increase in `educ_cat` is associated with a 4.71-point increase in predicted ppvt (SE = 1.32)
+* Holding `educ_cat` constant, each 1-year increase in `momage` increases predicted `ppvt` by 0.34 points (SE = 0.40), which is no longer statistically distinguishable from zero.
+
 After including mother's education in the model, `momage` is no longer significant and `educ_cat` has a strong positive association with the outcome. Based off of this new information, we would recommend that what is most important is for the mother to obtain as high of an educational level as possible before giving birth, not necessarily the age by itself. However, the same assumptions of causality and no omitted variables bias from the previous section still apply.
 
 One bonus thing that we can do here is run a regression with `educ_cat` converted to a factor and not a continuous variable.
 
 ```{r}
-reg <- lm(ppvt ~ factor(educ_cat) + momage, data=iq.data)
-summary(reg)
+reg_factor <- lm(ppvt ~ factor(educ_cat) + momage, data = iq.data)
+summary(reg_factor)
 ```
+
+```{r}
+iq_plot <- cbind(iq.data, yhat = fitted(reg_factor), res = resid(reg_factor))
+
+p1 <- ggplot(iq_plot, aes(x = momage, y = ppvt, color = factor(educ_cat))) +
+  geom_point(alpha = 0.7) +
+  geom_line(aes(y = yhat), linewidth = 1) +
+  labs(
+    title = "Child Test Scores vs. Mother's Age by Education",
+    x = "Mother's Age",
+    y = "Child Test Score (PPVT)",
+    color = "Education Level"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+max_resid <- max(abs(iq_plot$res)) * 1.1
+rse <- sigma(reg_factor)
+
+p2 <- ggplot(iq_plot, aes(x = yhat, y = res)) +
+  geom_point(alpha = 0.7) +
+  geom_hline(yintercept = 0, color = "red") +
+  geom_hline(yintercept = c(-rse, rse), color = "gray50", linetype = "dashed") +
+  geom_hline(yintercept = c(-2 * rse, 2 * rse), color = "gray70", linetype = "dashed") +
+  ylim(-max_resid, max_resid) +
+  labs(
+    title = "Fitted Values vs. Residuals",
+    x = "Fitted Value (yhat)",
+    y = "Residuals"
+  ) +
+  theme_minimal()
+
+p1 + p2
+```
+
 While this wouldn't change our ultimate recommendation meaningfully, it is interesting to note that technically we recommend for mother's to not go to college if they intend to drop out. It's sort of a silly recommendation (who goes to college intending to drop out?) - but it's interesting that our model shows us that `educ_cat=3` which corresponds to "some college" has a smaller effect size estimate than `educ_cat=2` which is "high school", which shows how representing the education variable as a factor instead of a continuous variable can add nuance to our interpretation.
 
 ::: {.callout-note appearance="minimal"}
@@ -640,10 +774,64 @@ While this wouldn't change our ultimate recommendation meaningfully, it is inter
 :::
 
 ```{r}
+reg <- lm(ppvt ~ I(educ_cat>=2) + momage + I(educ_cat>=2)*momage, data=iq.data)
+summary(reg)
 ```
 
 ::: {.callout-note appearance="minimal"}
 **d.**  Finally, fit a regression of child test scores on mother's age and education level for the first 200 children and use this model to predict test scores for the next 200. Graphically display comparisons of the predicted and actual scores for the final 200 children.
+
+```{r}
+library(ggplot2)
+library(patchwork)
+
+train <- iq.data[1:200, ]
+test <- iq.data[201:400, ]
+
+reg <- lm(ppvt ~ factor(educ_cat) + momage, data = train)
+test_preds <- predict(reg, newdata = test, interval = "prediction")
+
+plot_df <- data.frame(
+  actual = test$ppvt,
+  predicted = test_preds[, "fit"],
+  lwr = test_preds[, "lwr"],
+  upr = test_preds[, "upr"],
+  residual = test$ppvt - test_preds[, "fit"]
+)
+plot_df$coverage <- ifelse(plot_df$actual >= plot_df$lwr & plot_df$actual <= plot_df$upr, "Inside 95% PI", "Outside 95% PI")
+
+p1 <- ggplot(plot_df, aes(x = actual, y = predicted)) +
+  geom_errorbar(aes(ymin = lwr, ymax = upr), alpha = 0.25, color = "gray40", width = 0) +
+  geom_point(aes(color = coverage), alpha = 0.8) +
+  geom_abline(intercept = 0, slope = 1, color = "blue", linewidth = 1) +
+  scale_color_manual(values = c("Inside 95% PI" = "black", "Outside 95% PI" = "red")) +
+  xlim(0, 160) + 
+  ylim(0, 160) +
+  labs(
+    title = "Actual vs. Predicted Scores",
+    subtitle = "Blue line = perfect prediction; bars = 95% PI",
+    x = "Actual PPVT Score",
+    y = "Predicted PPVT Score",
+    color = NULL
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+p2 <- ggplot(plot_df, aes(x = predicted, y = residual)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red", linewidth = 1) +
+  geom_point(aes(color = factor(test$educ_cat)), alpha = 0.8) +
+  labs(
+    title = "Residuals vs. Predicted Scores",
+    subtitle = "Dashed red line = zero error; blue = overall trend",
+    x = "Predicted PPVT Score",
+    y = "Residual (Actual - Predicted)",
+    color = "Mother's Education"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+p1 + p2
+```
 :::
 
 ## Exercise 5
@@ -670,12 +858,12 @@ Okay, there are a lot of columns in this dataset. I'm not sure what they all mea
 | `minority` | numeric | Indicator for whether the professor belongs to a racial/ethnic minority group (1 = minority, 0 = non-minority). |
 | `nonenglish` | binary | Indicator for whether the professor is a non-native English speaker (1 = non-native speaker, 0 = native speaker). |
 | `lower` | binary | Indicator for whether the course is a lower-division undergraduate course (1 = lower-division, 0 = upper-division). |
-| `course_id` | integer | Unique identifier grouping sections of the same multi-section course (0 often denotes single-section courses). |
+| `course_id` | integer | Unique identifier grouping sections of the same multi-section course (0 often denotes single-section courses) - *not in this version of the dataset, so we can ignore it for now* |
 
 We're going to isolate the data we use in this exercise to the core dataset.
 
 ```{r}
-core_vars <- c('courseevaluation', 'btystdave', 'female', 'age', 'minority', 'nonenglish', 'lower', 'course_id')
+core_vars <- c('courseevaluation', 'btystdave', 'female', 'age', 'minority', 'nonenglish', 'lower')
 beauty <- beauty[colnames(beauty) %in% core_vars]
 head(beauty)
 ```
@@ -692,6 +880,7 @@ What the regression output tells us:
 * On average, beauty has a minor but significant relationship with a instructor's course evaluation. An instructor whose beauty is rated 1 standard deviation above the mean on average also receives a `+0.14` higher evaluation.
 * Age does not have a significant relationship with a instructor's course evaluation.
 * Gender has significant relationship with a instructor's course evaluation. A female instructor, on average, receives a `-0.21` lower rating compared to similar male instructors.
+* The intercept coefficient can be interpreted as the mean course evaluation when all predictor values are 0 - in this case, it represents the average beauty rating (since `btystdave` is centered), a male instructor (`female=0`) and a baseline for age, though it technically extrapolates from our dataset (0 is not a value within the `age` input range, nor is it a valid value for age in general.) Given these predictor values, the average course evaluation is 4.23.
 
 **Note: It's important to remember that causality is not implied by the regression output - so just noting that here!**
 
@@ -793,9 +982,9 @@ summary(reg)
 ```
 It's a pretty interesting output, actually. 
 
-* After controlling for `minority`, we see that the relationship that `female` has with the outcome actually flips from negative to positive. 
-* `btystdave` and `female` are still both significant, but we also find that `minority` and `age:female`, `age:minority` interactions are significant as well (with a negative relationship), suggesting that while not significant on its own, `age` interactions are.
-* `minority` has a noticeably larger effect size (practical significance) on the outcome, with a coefficient of `-2.18`.
+* **Why `female` appears to flip:** At first glance, `female` looks like it flips from negative to positive, but that is because adding interactions splits its effect across the standalone term and its two interactions (`age:female` and `female:minority`). Since `age` is uncentered, the positive standalone coefficient just anchors the baseline at `age = 0`—once you include the negative `age:female` interaction, the net effect is still negative for typical instructor ages.
+* **Significant predictors and interactions:** `btystdave` and `female` remain significant, and we also find that `minority` along with `age:female` (negative) and `age:minority` (positive) are significant—suggesting that while not significant on its own, `age` matters through its interactions.
+* **Interpreting `minority` (`-2.18`):** Just like `female`, that large `-2.18` coefficient represents the extrapolated gap at `age = 0` rather than an across-the-board penalty—because `age:minority` is positive, that gap narrows as instructor age increases.
 
 Anyway, in this model the inputs are: `btystdave`, `age`, `female`, `minority`, while the predictors include the 3 interaction terms. In general, the book uses the term `inputs` as the raw information that goes into the model, while `predictors` includes the specific ways in which the raw information is transformed or combined (interactions, etc.)
 
