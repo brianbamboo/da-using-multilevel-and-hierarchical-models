@@ -777,6 +777,46 @@ While this wouldn't change our ultimate recommendation meaningfully, it is inter
 reg <- lm(ppvt ~ I(educ_cat>=2) + momage + I(educ_cat>=2)*momage, data=iq.data)
 summary(reg)
 ```
+```{r}
+# Create a plot that shows the separate regression lines for each high school completion status group.
+iq.data$educ_cat_ge_2 <- (iq.data$educ_cat >= 2)
+
+beta.hat <- coef(reg)
+
+slope_1 <- beta.hat[3]
+intercept_1 <- beta.hat[1]
+
+slope_2 <- beta.hat[3] + beta.hat[4]
+intercept_2 <- beta.hat[1] + beta.hat[2]
+
+pal <- c("FALSE" = "#D55E00", "TRUE" = "#0072B2")
+
+p1 <- ggplot(data = iq.data, aes(x = momage, y = ppvt, color = educ_cat_ge_2)) +
+  geom_point(alpha = 0.55, size = 2) +
+  geom_abline(slope = slope_1, intercept = intercept_1, color = pal["FALSE"], linewidth = 1.2) +
+  geom_abline(slope = slope_2, intercept = intercept_2, color = pal["TRUE"], linewidth = 1.2) +
+  scale_color_manual(
+    name = "High School Completion",
+    values = pal,
+    labels = c("FALSE" = "No High School (0)", "TRUE" = "Completed High School (1)")
+  ) +
+  labs(
+    title = "Child Test Score vs. Mom Age by High School Completion",
+    x = "Mom Age",
+    y = "Child Test Score (PPVT)"
+  )
+
+p1
+```
+```{r}
+cat(slope_2, intercept_2)
+```
+
+Interpretation:
+
+- For the no high school completion group (`educ_cat = 1`), `momage` has a negative relationship with child test scores. A 1-unit increase in `momage` is associated with a `1.24` unit decrease in child test scores. The baseline (intercept) of this group is at `105.22` for child test score, but note this corresponds to `momage`=0, which may be hard to interpret in our dataset.
+- For the high school completion group (`educ_cat >= 2`), `momage` has a positive relationship with child test scores. A 1-unit increase in `momage` is associated with a `0.97` unit **increase** in child test scores. The baseline (intercept) of this group is at `66.81` for child test score, but note this corresponds to `momage`=0, which may be hard to interpret in our dataset.
+- The TL;DR is that according to this model, if the mom has finished high school, they should wait until later to give birth (noting also that maximum age in our dataset is 29, so we should extrapolate with care). If the mom has not finished high school, they should have birth as early as possible (same caveats with minimum age).
 
 ::: {.callout-note appearance="minimal"}
 **d.**  Finally, fit a regression of child test scores on mother's age and education level for the first 200 children and use this model to predict test scores for the next 200. Graphically display comparisons of the predicted and actual scores for the final 200 children.

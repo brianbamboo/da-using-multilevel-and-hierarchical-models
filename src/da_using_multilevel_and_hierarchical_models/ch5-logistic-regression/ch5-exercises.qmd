@@ -1,0 +1,139 @@
+---
+title: "Chapter 5 - Logistic regression"
+output: html_document
+execute:
+  out-width: "100%"
+  fig-width: 20
+  fig-height: 5
+format:
+  html:
+    fontsize: 0.9em
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_knit$set(root.dir = "~/Development/da-using-mulitlevel-and-hierarchical-models/src/da_using_multilevel_and_hierarchical_models/")
+knitr::opts_chunk$set(
+  fig.width = 12,
+  fig.height = 5
+)
+
+library(dplyr)
+library(ggplot2)
+library(patchwork)
+library(arm)
+library(scales)
+library(foreign)
+library(tidyr)
+```
+
+# Checklist
+- [ ] Exercise 1 - Dec 5
+- [x] Exercise 2
+- [ ] Exercise 3 - Dec 4
+- [ ] Exercise 4 - Dec 5
+- [ ] Exercise 5 - Dec 5
+- [ ] Exercise 6 - Dec 6
+- [ ] Exercise 7 - Dec 6
+- [ ] Exercise 8 - Dec 6
+- [ ] Exercise 9 - Dec 7
+- [ ] Exercise 10 - Dec 7
+- [ ] Exercise 11 - Dec 7
+- [ ] Clean up content
+- [ ] Clean up styling
+- [ ] Read chapter
+- [ ] Write up Medium post summarizing key takeaways
+
+# Exercises
+
+::: {.panel-tabset}
+
+## E1
+
+1. The folder `nes` contains the survey data of presidential preference and income for the 1992 election analyzed in Section 5.1, along with other variables including sex, ethnicity, education, party identification, and political ideology.
+
+::: {.callout-note appearance="minimal"}
+a. Fit a logistic regression predicting support for Bush given all these inputs. Consider how to include these as regression predictors and also consider possible interactions.
+:::
+
+::: {.callout-note appearance="minimal"}
+:::
+
+::: {.callout-note appearance="minimal"}
+:::
+
+## E2
+
+2. Without using a computer, sketch the following logistic regression lines.
+
+::: {.callout-note appearance="minimal"}
+a. $\text{Pr}(y=1) = \text{logit}^{-1}(x)$
+b. $\text{Pr}(y=1) = \text{logit}^{-1}(2+x)$
+c. $\text{Pr}(y=1) = \text{logit}^{-1}(2x)$
+d. $\text{Pr}(y=1) = \text{logit}^{-1}(2+2x)$
+e. $\text{Pr}(y=1) = \text{logit}^{-1}(-2x)$
+:::
+
+Without a computer??? Not in 2026. What we *will* do is plot them out, and then interpret them.
+
+```{r}
+x <- seq(-5, 5, by = 0.25)
+
+df <- data.frame(
+  x = x,
+  `plogis(x)` = plogis(x),
+  `plogis(2 + x)` = plogis(2 + x),
+  `plogis(2 * x)` = plogis(2 * x),
+  `plogis(2 + 2 * x)` = plogis(2 + 2 * x),
+  `plogis(-2 * x)` = plogis(-2 * x),
+  check.names = FALSE
+)
+
+df_long <- pivot_longer(
+  df,
+  cols = -x,
+  names_to = "Function",
+  values_to = "y"
+)
+
+ggplot(df_long, aes(x = x, y = y, color = Function)) +
+  geom_line(linewidth = 1) +
+  ylim(0, 1) + 
+  labs(
+    title = "Comparison of Inverse Logit (Logistic) Curves",
+    x = "x (Input)",
+    y = "Probability"
+  ) +
+  geom_vline(xintercept=0, color="black", linewidth = 1.2)
+```
+
+Interpretations:
+
+- a. For the default inverse-logit function with no input transformation, we see that an input of 0 $(x=0)$ corresponds to $\text{Pr}(y=1) = 0.5$, and lower $x$ corresponds to lower $\text{Pr}(y=1)$.
+- b. Adding 2 to the function input shifts the curve 2 units to the left, so that an input of $-2$ corresponds to $\text{Pr}(y=1) = 0.5$. Under this shifted function, the input of 0 corresponds to about $\text{Pr}(y=1) = 0.88$, so adding a positive number shifts the baseline in favor of $\text{Pr}(y=1)$.
+- c. Multiplying the function input by 2 increases the slope of the function, pulling it more vertical. It's still centered with the input of 0 corresponding to $\text{Pr}(y=1) = 0.5$, but the function is "more decisive" - a small change in input in either direction will have a larger impact on the $\text{Pr}(y=1)$ in either direction.
+- d. Multiplying the input by 2 *and* adding 2 to the function basically combines the impacts of (b) and (c) - we are increasing the sensitivity of the decision function and also shifting the baseline in favor of $\text{Pr}(y=1)$. *Note:* The midpoint is only shifted by 1 to the left overall, as we can interpret the shift actually as $2(x + 1)$ - the shift occurs first, and then the sensitivity scaling is applied to the entire input.
+- e. Finally, multiplying the function input by -2 is essentially reversing the impact of (c) - we're making the function more sensitive but also reversing the correspondence to $\text{Pr}(y=1)$, so lower input is associated with increased $\text{Pr}(y=1)$.
+
+## E3
+
+3. You are interested in how well the combined earnings of the parent in a child's family predicts high school graduation. You are told that the probability a child graduates from high school is 27% for children whose parents earn no income and is 88% for children whose parents earn $60,000. Determine the logistic regression model that is consistent with this information. (For simplicity you may want to assume that income is measure in units of \$10,000).
+
+## E4
+
+## E5
+
+## E6
+
+## E7
+
+## E8
+
+## E9
+
+## E10
+
+## E11
+
+:::
+
