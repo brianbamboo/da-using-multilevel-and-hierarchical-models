@@ -137,17 +137,17 @@ window.Quarto = {
 <section id="checklist" class="level1">
 <h1>Checklist</h1>
 <ul class="task-list">
-<li><label><input type="checkbox">Exercise 1</label></li>
-<li><label><input type="checkbox">Exercise 2</label></li>
-<li><label><input type="checkbox">Exercise 3</label></li>
-<li><label><input type="checkbox">Exercise 4</label></li>
-<li><label><input type="checkbox">Exercise 5</label></li>
-<li><label><input type="checkbox">Exercise 6</label></li>
-<li><label><input type="checkbox">Exercise 7</label></li>
-<li><label><input type="checkbox">Exercise 8</label></li>
-<li><label><input type="checkbox">Exercise 9</label></li>
-<li><label><input type="checkbox">Exercise 10</label></li>
-<li><label><input type="checkbox">Exercise 11</label></li>
+<li><label><input type="checkbox">Exercise 1 - Dec 5</label></li>
+<li><label><input type="checkbox" checked="">Exercise 2</label></li>
+<li><label><input type="checkbox">Exercise 3 - Dec 4</label></li>
+<li><label><input type="checkbox">Exercise 4 - Dec 5</label></li>
+<li><label><input type="checkbox">Exercise 5 - Dec 5</label></li>
+<li><label><input type="checkbox">Exercise 6 - Dec 6</label></li>
+<li><label><input type="checkbox">Exercise 7 - Dec 6</label></li>
+<li><label><input type="checkbox">Exercise 8 - Dec 6</label></li>
+<li><label><input type="checkbox">Exercise 9 - Dec 7</label></li>
+<li><label><input type="checkbox">Exercise 10 - Dec 7</label></li>
+<li><label><input type="checkbox">Exercise 11 - Dec 7</label></li>
 <li><label><input type="checkbox">Clean up content</label></li>
 <li><label><input type="checkbox">Clean up styling</label></li>
 <li><label><input type="checkbox">Read chapter</label></li>
@@ -274,7 +274,12 @@ window.Quarto = {
 </ul>
 </div>
 <div id="tabset-1-3" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-3-tab">
-
+<ol start="3" type="1">
+<li>You are interested in how well the combined earnings of the parents in a child’s family predicts high school graduation. You are told that the probability a child graduates from high school is 27% for children whose parents earn no income and is 88% for children whose parents earn $60,000. Determine the logistic regression model that is consistent with this information. (For simplicity you may want to assume that income is measure in units of $10,000).</li>
+</ol>
+<p>The information provided us gives us the following system of equations:</p>
+<p><span class="math display">\[\log \frac{0.27}{1-0.27} = \beta_0 \implies \beta_0 \approx -0.995 \]</span> <span class="math display">\[\log \frac{0.88}{1-0.88} = \beta_0 + \beta_1\cdot \text{income}\]</span> (Following the suggestion above, note that we define <code>income</code> in units of $10,000) <span class="math display">\[1.99243 = -0.995 + \beta_1 \cdot 6 \implies \beta_1 \approx 0.498\]</span><br>
+So the logistic regression that is implied by the information provided is: <span class="math display">\[\log \frac{p}{1-p} = -0.995 + 0.498 \cdot \text{income}\]</span></p>
 </div>
 <div id="tabset-1-4" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-4-tab">
 

@@ -27,7 +27,7 @@ library(foreign)
 ```
 
 # Checklist
-- [ ] Exercise 1 - Dec 5 - Finish pt b
+- [x] Exercise 1
 - [ ] Exercise 2 - Dec 6 - remaining - test a variable transformation + explain coefs in pt4
 - [x] Exercise 3 
 - [x] Exercise 4
@@ -65,8 +65,30 @@ So the completed statement is: approximately 68% of the persons will have weight
 b. Draw the regression line and scatterplot of log(weight) versus log(height) that makes sense and are consistent with the fitted model. Be sure to label the axes of your graph.
 :::
 
-```{r}
+Using the regression details in part (a), we'll simulate values. Let's say that valid heights range between 52 inches and 85 inches.
 
+```{r}
+# Mean of 69 is approximately halfway between 52 + 85, and sd=6 is obtained by calculating approximately 3 sds between 52 and 69.
+sample_heights <- rnorm(n=100, mean=69, sd=6)
+
+# Truncate values between 52 and 85, and roudn to 0 decimal points. These are heights in inches.
+sample_heights <- round(pmin(pmax(sample_heights, 52), 85), 0)
+
+# Generate log weights according to the fitted regression lines + random error distribution
+sample_log_weights <- -3.5 + 2.0 * log(sample_heights) + rnorm(100, 0, 0.25)
+
+# Concat values to create plot_df
+plot_df = data.frame(log_weights = sample_log_weights, log_heights = log(sample_heights))
+
+p1 <- ggplot(plot_df, aes(x=log_heights, y=log_weights)) +
+  geom_point() +
+  geom_abline(slope=2, intercept=-3.5, color="blue") +
+  xlab("log(height)") +
+  ylab("log(weight)") +
+  theme(aspect.ratio=1.0) + 
+  ggtitle("Fitted regression line for log(weight) vs. log(height)")
+
+p1
 ```
 
 ## E2
