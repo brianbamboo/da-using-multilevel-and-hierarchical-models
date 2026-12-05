@@ -137,11 +137,14 @@ window.Quarto = {
 <section id="checklist" class="level1">
 <h1>Checklist</h1>
 <ul class="task-list">
-<li><label><input type="checkbox">Exercise 1 - finish pt b</label></li>
-<li><label><input type="checkbox">Exercise 2 - remaining - test a variable transformation + explain coefs in pt4</label></li>
+<li><label><input type="checkbox">Exercise 1 - Dec 5 - Finish pt b</label></li>
+<li><label><input type="checkbox">Exercise 2 - Dec 6 - remaining - test a variable transformation + explain coefs in pt4</label></li>
 <li><label><input type="checkbox" checked="">Exercise 3</label></li>
 <li><label><input type="checkbox" checked="">Exercise 4</label></li>
-<li><label><input type="checkbox">Exercise 5</label></li>
+<li><label><input type="checkbox">Exercise 5 - Dec 4</label></li>
+<li><label><input type="checkbox" checked="">Exercise 6</label></li>
+<li><label><input type="checkbox">Exercise 7 - Finish on Dec 5</label></li>
+<li><label><input type="checkbox">Exercise 8 - Finish on Dec 6</label></li>
 <li><label><input type="checkbox">Clean up content</label></li>
 <li><label><input type="checkbox">Clean up styling</label></li>
 <li><label><input type="checkbox">Read chapter</label></li>
@@ -1229,7 +1232,7 @@ F-statistic: 7.086 on 3 and 56 DF,  p-value: 0.0004044</code></pre>
 </div>
 <div id="tabset-1-5" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-5-tab">
 <ol start="5" type="1">
-<li>Special-purpose transformations: for a study of congressional elections, you would like a measure of the relative amount of money raised by each of the two major-party candidates in each district.</li>
+<li>Special-purpose transformations: for a study of congressional elections, you would like a measure of the relative amount of money raised by each of the two major-party candidates in each district. Suppose that you know that amount of money raised by each candidate; label these dollar values <span class="math inline">\(D_i\)</span> and <span class="math inline">\(R_i\)</span>. You would like to combine these into a single variable that can be included as an input variable into a model predicting vote share for the Democrats.</li>
 </ol>
 <div class="callout callout-style-simple callout-note no-icon">
 <div class="callout-body d-flex">
@@ -1238,11 +1241,115 @@ F-statistic: 7.086 on 3 and 56 DF,  p-value: 0.0004044</code></pre>
 </div>
 <div class="callout-body-container">
 <ol type="a">
-<li></li>
+<li>Discuss the advantages and disadvantages of the following measures:</li>
+</ol>
+<ul>
+<li>The simple difference, <span class="math inline">\(D_i - R_i\)</span></li>
+<li>The ratio <span class="math inline">\(D_i/R_i\)</span></li>
+<li>The difference on the logarithmic scale, <span class="math inline">\(\log D_i - \log R_i\)</span></li>
+<li>The relative proportion <span class="math inline">\(D_i/(D_i+R_i)\)</span></li>
+</ul>
+</div>
+</div>
+</div>
+<div class="callout callout-style-simple callout-tip no-icon">
+<div class="callout-body d-flex">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-body-container">
+<ol type="1">
+<li>Simple difference <span class="math inline">\(D_i - R_i\)</span></li>
 </ol>
 </div>
 </div>
 </div>
+<ul>
+<li>Advantages:
+<ul>
+<li>The measure units are in dollars, so scale remains interpretable in absolute units.</li>
+<li><strong>Zero-safe</strong>: compared to ratios or logs, <span class="math inline">\(D_i - R_i\)</span> is well-defined even if either or both values are zero.</li>
+</ul></li>
+<li>Disadvantages:
+<ul>
+<li>More popular candidates (fundraising outliers) are more likely to have more extreme values (and thus more likely to influence the regression). This is not a desired attribute if we want all of our observations to hold closer to equal weight.</li>
+<li>Similar to the above, absolute units might not be the correct way to measure “relative amount of money” - this scale could grow over time due to inflation and also have different interpretations for candidates from fundamentally different markets as well - this measure doesn’t have any type of “normalization” which might be undesirable.</li>
+</ul></li>
+</ul>
+<div class="callout callout-style-simple callout-tip no-icon">
+<div class="callout-body d-flex">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-body-container">
+<ol start="2" type="1">
+<li>Ratio <span class="math inline">\(D_i/R_i\)</span></li>
+</ol>
+</div>
+</div>
+</div>
+<ul>
+<li>Advantages:
+<ul>
+<li>The weight of candidates are somewhat more normalized compared to the simple difference. Candidates with a similar ratio but different absolute totals will have similar values. However, the handling of the metric value is asymmetric depending on <span class="math inline">\(D_i &gt; R_i\)</span> or vice versa, which is discussed in the disadvantage section.</li>
+</ul></li>
+<li>Disadvantages:
+<ul>
+<li>This is likely to be a right skewed variable, because it ranges between <span class="math inline">\([0, \infty)\)</span>. However, we could apply a log-transform to address some of this concern.</li>
+<li>The way this variable is designed, observations that high <span class="math inline">\(R_i\)</span> relative to <span class="math inline">\(D_i\)</span> will be compressed towards 0, while observations that have high <span class="math inline">\(D_i\)</span> relative to <span class="math inline">\(R_i\)</span> will soar off to the right-hand extreme; therefore, the handling of <span class="math inline">\(D_i &gt; R_i\)</span> vs.&nbsp;<span class="math inline">\(R_i &gt; D_i\)</span> is not symmetric in this metric. Again, however, a log-transform could address some of the concern, depending on how heavy-tailed the extreme values of <span class="math inline">\(D_i &gt; R_i\)</span> get.</li>
+<li>It could be argued that this loses a bit of interpretability if we want to understand contributions at the dollar-unit scale, because a ratio loses the unit.</li>
+<li>Unlike the simple difference, this is <strong>not zero-safe</strong>: if <span class="math inline">\(R_i\)</span> is zero, this measure will be undefined.</li>
+<li>While this measure does normalize for scale, there might be valid reasons why we do care about the total absolute difference, which is lost in this measure.</li>
+</ul></li>
+</ul>
+<div class="callout callout-style-simple callout-tip no-icon">
+<div class="callout-body d-flex">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-body-container">
+<ol start="3" type="1">
+<li>Difference on the logarithmic scale <span class="math inline">\(\log D_i - \log R_i\)</span></li>
+</ol>
+</div>
+</div>
+</div>
+<ul>
+<li>Advantages:
+<ul>
+<li>Note that this is simply <span class="math inline">\(\log{\frac{D_i}{R_i}}\)</span> expanded to be a difference of logs. As suggested above, the transformation is likely to correct the right skewed distribution from the raw ratio.</li>
+<li><strong>Symmetry</strong>: This transformation also fixes the asymmetric compression of the raw ratio and through that increases interpretability: equal spending races = 0, and opposite spending advantages have equal magnitude with opposite signs.</li>
+<li>Easier to interpret than the ratio: this represents log relative spending (proportional advantage). A value of <span class="math inline">\(\log(5)\)</span> means that <span class="math inline">\(D_i\)</span> was 5 times more than <span class="math inline">\(R_i\)</span> and a value of <span class="math inline">\(-\log(5)\)</span> means that <span class="math inline">\(D_i\)</span> was 5 times less than <span class="math inline">\(R_i\)</span>.</li>
+</ul></li>
+<li>Disadvantages:
+<ul>
+<li><strong>Not zero-safe</strong>: both <span class="math inline">\(\log D_i\)</span> and <span class="math inline">\(\log R_i\)</span> are undefined at the value zero.</li>
+</ul></li>
+</ul>
+<div class="callout callout-style-simple callout-tip no-icon">
+<div class="callout-body d-flex">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-body-container">
+<ol start="4" type="1">
+<li>Relative proportion <span class="math inline">\(D_i/(D_i+R_i)\)</span></li>
+</ol>
+</div>
+</div>
+</div>
+<ul>
+<li>Advantages:
+<ul>
+<li>This measure normalizes the metric range across all candidates, similar to the simple ratio.</li>
+<li>Unlike the simple ratio, this metric behaves “symmetrically” for both <span class="math inline">\(D_i &gt; R_i\)</span> and <span class="math inline">\(R_i &gt; D_i\)</span>, which also increases interpretability. This metric is bounded on the <span class="math inline">\([0, 1]\)</span> range and equals <span class="math inline">\(0.5\)</span> when <span class="math inline">\(D_i = R_i\)</span>. Because it is on the same range as our outcome, <strong>vote share</strong>, this makes the metric particularly easy to compare against the outcome.</li>
+<li><strong>Mostly zero-safe</strong>: as long as at least one of the two values is not zero, this metric is defined.</li>
+</ul></li>
+<li>Disadvantages:
+<ul>
+<li><strong>Nonlinear compression near boundaries</strong>: because this metric is bounded by the <span class="math inline">\([0, 1]\)</span> range, as the relative proportion nears the floor (<span class="math inline">\(0\)</span>) or ceiling (<span class="math inline">\(1\)</span>), values will naturally tend to be compressed towards 0 or 1. This compression is not desirable for regression as it will potentially cause very different inputs <span class="math inline">\(D_i, R_i\)</span> to vary very little in the metric (<span class="math inline">\(x\)</span>) while varying significantly more in the outcome <span class="math inline">\(y\)</span>. This is undesirable for regression, which struggles in general when similar <span class="math inline">\(x\)</span> values cover a wide range of <span class="math inline">\(y\)</span> values.</li>
+</ul></li>
+</ul>
 <div class="callout callout-style-simple callout-note no-icon">
 <div class="callout-body d-flex">
 <div class="callout-icon-container">
@@ -1250,11 +1357,29 @@ F-statistic: 7.086 on 3 and 56 DF,  p-value: 0.0004044</code></pre>
 </div>
 <div class="callout-body-container">
 <ol start="2" type="a">
-<li></li>
+<li>Propose an idiosyncratic transformation (as in the example on page 65) and discuss the advantages and disadvantages of using it as a regression input.</li>
 </ol>
 </div>
 </div>
 </div>
+<p>Based on the metrics we evaluated in part (a), I think the strongest metric is the log difference, which is symmetric and interpretable - the main drawback is that it’s non-zero safe. An idiosyncratic transformation we could apply to address this disadvantage is by defining <span class="math inline">\(X_i\)</span> which takes different definitions when <span class="math inline">\(D_i = 0\)</span> or <span class="math inline">\(R_i = 0\)</span>.</p>
+<p><span class="math display">\[
+X_i = \begin{cases}
+\log D_i / R_i, &amp; \text{if }D_i, R_i \neq 0 \\
+\max(\log D_i / R_i, \log R_i / D_i) &amp; \text{if }D_i \neq 0, R_i = 0 \\
+-\max(\log D_i / R_i, \log R_i / D_i) &amp; \text{if }D_i = 0, R_i \neq 0 \\
+0 &amp; \text{if }D_i = 0, R_i = 0 \\
+\end{cases}
+\]</span> It’s a bit complex, but basically the idiosyncratic transformation establishes 3 additional fallback branches to handle the zero cases: when <span class="math inline">\(D_i \neq 0\)</span> and <span class="math inline">\(R_i = 0\)</span>, we set the measure to the max value across the dataset (instead of interpreting it as infinity). We do the opposite when <span class="math inline">\(R_i \neq 0\)</span> and <span class="math inline">\(D_i = 0\)</span>. Finally, when both values are 0, we set <span class="math inline">\(X_i = 0\)</span> to mirror the case where fundraising is equivalent.</p>
+<p><strong>Advantages:</strong></p>
+<ul>
+<li>We benefit from the log difference transformation across regular metrics and we also have natural fallbacks for the zero-cases that feel interpretable.</li>
+</ul>
+<p><strong>Disadvantages:</strong></p>
+<ul>
+<li>We’re assuming that our fallback values are correctly assigned (e.g.&nbsp;that a case where both candidates raise zero dollars is in fact comparable to a case where both candidates raise the same non-zero amount) - there could be other reasons for this that are unknown (e.g.&nbsp;noncompetitive races in either direction) that could make this assumption false. In those cases, our transformation could be leading us astray.</li>
+<li>Fallback cases also ignore the scale of the fundraising for the non-zero candidate, and makes the transformation depend on sample extremes.</li>
+</ul>
 </div>
 <div id="tabset-1-6" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-6-tab">
 <ol start="6" type="1">
@@ -1266,11 +1391,17 @@ F-statistic: 7.086 on 3 and 56 DF,  p-value: 0.0004044</code></pre>
 <ol start="7" type="1">
 <li>Sequence of regressions: find a regression problem that is of interest to you and can be performed repeatedly (for example, data from several years, or for several countries). Perform a separate analysis for each year, or country, and display the estimates in a plot as in Figure 4.6 on page 74.</li>
 </ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co"># TK - Dec 5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 </div>
 <div id="tabset-1-8" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-8-tab">
 <ol start="8" type="1">
-<li>Return to the teaching evaluations data from Exercise 3.5. Fit regression models predicting evaluations given many of the inputs in the dataset. Consider interactions, combinations of predictors, and transformations, as appropriate. Consider several models, discuss in detail the final model that you choose, and also explain why you chose it rather than the others you ahd consdiered.</li>
+<li>Return to the teaching evaluations data from Exercise 3.5. Fit regression models predicting evaluations given many of the inputs in the dataset. Consider interactions, combinations of predictors, and transformations, as appropriate. Consider several models, discuss in detail the final model that you choose, and also explain why you chose it rather than the others you ahd considered.</li>
 </ol>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="co"># TK - Dec 6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 </div>
 </div>
 </div>

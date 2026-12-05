@@ -31,7 +31,7 @@ library(foreign)
 - [ ] Exercise 2 - Dec 6 - remaining - test a variable transformation + explain coefs in pt4
 - [x] Exercise 3 
 - [x] Exercise 4
-- [ ] Exercise 5 - Dec 4
+- [x] Exercise 5
 - [x] Exercise 6
 - [ ] Exercise 7 - Finish on Dec 5
 - [ ] Exercise 8 - Finish on Dec 6
@@ -635,17 +635,80 @@ What we learn from the chart is that our model tends to overpredict on the test 
 5. Special-purpose transformations: for a study of congressional elections, you would like a measure of the relative amount of money raised by each of the two major-party candidates in each district. Suppose that you know that amount of money raised by each candidate; label these dollar values $D_i$ and $R_i$. You would like to combine these into a single variable that can be included as an input variable into a model predicting vote share for the Democrats.
 
 ::: {.callout-note appearance="minimal"}
-a. Discuss the advantages and disadvantages or the following measures:
+a. Discuss the advantages and disadvantages of the following measures:
 
 - The simple difference, $D_i - R_i$
 - The ratio $D_i/R_i$
-- The difference on the logarithmic scale, $\text{\log}D_i - \text{\log}R_i$
+- The difference on the logarithmic scale, $\log D_i - \log R_i$
 - The relative proportion $D_i/(D_i+R_i)$
 :::
+
+::: {.callout-tip appearance="minimal"}
+1. Simple difference $D_i - R_i$
+:::
+- Advantages:
+  - The measure units are in dollars, so scale remains interpretable in absolute units.
+  - **Zero-safe**: compared to ratios or logs, $D_i - R_i$ is well-defined even if either or both values are zero.
+- Disadvantages:
+  - More popular candidates (fundraising outliers) are more likely to have more extreme values (and thus more likely to influence the regression). This is not a desired attribute if we want all of our observations to hold closer to equal weight.
+  - Similar to the above, absolute units might not be the correct way to measure "relative amount of money" - this scale could grow over time due to inflation and also have different interpretations for candidates from fundamentally different markets as well - this measure doesn't have any type of "normalization" which might be undesirable.
+
+::: {.callout-tip appearance="minimal"}
+2. Ratio $D_i/R_i$
+:::
+- Advantages:
+  - The weight of candidates are somewhat more normalized compared to the simple difference. Candidates with a similar ratio but different absolute totals will have similar values. However, the handling of the metric value is asymmetric depending on $D_i > R_i$ or vice versa, which is discussed in the disadvantage section.
+- Disadvantages:
+  - This is likely to be a right skewed variable, because it ranges between $[0, \infty)$. However, we could apply a log-transform to address some of this concern.
+  - The way this variable is designed, observations that high $R_i$ relative to $D_i$ will be compressed towards 0, while observations that have high $D_i$ relative to $R_i$ will soar off to the right-hand extreme; therefore, the handling of $D_i > R_i$ vs. $R_i > D_i$ is not symmetric in this metric. Again, however, a log-transform could address some of the concern, depending on how heavy-tailed the extreme values of $D_i > R_i$ get.
+  - It could be argued that this loses a bit of interpretability if we want to understand contributions at the dollar-unit scale, because a ratio loses the unit.
+  - Unlike the simple difference, this is **not zero-safe**: if $R_i$ is zero, this measure will be undefined.
+  - While this measure does normalize for scale, there might be valid reasons why we do care about the total absolute difference, which is lost in this measure.
+
+::: {.callout-tip appearance="minimal"}
+3. Difference on the logarithmic scale $\log D_i - \log R_i$
+:::
+- Advantages:
+  - Note that this is simply $\log{\frac{D_i}{R_i}}$ expanded to be a difference of logs. As suggested above, the transformation is likely to correct the right skewed distribution from the raw ratio.
+  - **Symmetry**: This transformation also fixes the asymmetric compression of the raw ratio and through that increases interpretability: equal spending races = 0, and opposite spending advantages have equal magnitude with opposite signs.
+  - Easier to interpret than the ratio: this represents log relative spending (proportional advantage). A value of $\log(5)$ means that $D_i$ was 5 times more than $R_i$ and a value of $-\log(5)$ means that $D_i$ was 5 times less than $R_i$.
+- Disadvantages:
+  - **Not zero-safe**: both $\log D_i$ and $\log R_i$ are undefined at the value zero.
+
+::: {.callout-tip appearance="minimal"}
+4. Relative proportion $D_i/(D_i+R_i)$
+:::
+- Advantages:
+  - This measure normalizes the metric range across all candidates, similar to the simple ratio.
+  - Unlike the simple ratio, this metric behaves "symmetrically" for both $D_i > R_i$ and $R_i > D_i$, which also increases interpretability. This metric is bounded on the $[0, 1]$ range and equals $0.5$ when $D_i = R_i$. Because it is on the same range as our outcome, **vote share**, this makes the metric particularly easy to compare against the outcome.
+  - **Mostly zero-safe**: as long as at least one of the two values is not zero, this metric is defined.
+- Disadvantages:
+  - **Nonlinear compression near boundaries**: because this metric is bounded by the $[0, 1]$ range, as the relative proportion nears the floor ($0$) or ceiling ($1$), values will naturally tend to be compressed towards 0 or 1. This compression is not desirable for regression as it will potentially cause very different inputs $D_i, R_i$ to vary very little in the metric ($x$) while varying significantly more in the outcome $y$. This is undesirable for regression, which struggles in general when similar $x$ values cover a wide range of $y$ values.
 
 ::: {.callout-note appearance="minimal"}
 b. Propose an idiosyncratic transformation (as in the example on page 65) and discuss the advantages and disadvantages of using it as a regression input.
 :::
+
+Based on the metrics we evaluated in part (a), I think the strongest metric is the log difference, which is symmetric and interpretable - the main drawback is that it's non-zero safe. An idiosyncratic transformation we could apply to address this disadvantage is by defining $X_i$ which takes different definitions when $D_i = 0$ or $R_i = 0$.
+
+$$
+X_i = \begin{cases}
+\log D_i / R_i, & \text{if }D_i, R_i \neq 0 \\
+\max(\log D_i / R_i, \log R_i / D_i) & \text{if }D_i \neq 0, R_i = 0 \\
+-\max(\log D_i / R_i, \log R_i / D_i) & \text{if }D_i = 0, R_i \neq 0 \\
+0 & \text{if }D_i = 0, R_i = 0 \\
+\end{cases}
+$$
+It's a bit complex, but basically the idiosyncratic transformation establishes 3 additional fallback branches to handle the zero cases: when $D_i \neq 0$ and $R_i = 0$, we set the measure to the max value across the dataset (instead of interpreting it as infinity). We do the opposite when $R_i \neq 0$ and $D_i = 0$. Finally, when both values are 0, we set $X_i = 0$ to mirror the case where fundraising is equivalent.
+
+**Advantages:**
+
+- We benefit from the log difference transformation across regular metrics and we also have natural fallbacks for the zero-cases that feel interpretable.
+
+**Disadvantages:**
+
+- We're assuming that our fallback values are correctly assigned (e.g. that a case where both candidates raise zero dollars is in fact comparable to a case where both candidates raise the same non-zero amount) - there could be other reasons for this that are unknown (e.g. noncompetitive races in either direction) that could make this assumption false. In those cases, our transformation could be leading us astray.
+- Fallback cases also ignore the scale of the fundraising for the non-zero candidate, and makes the transformation depend on sample extremes.
 
 ## E6
 
