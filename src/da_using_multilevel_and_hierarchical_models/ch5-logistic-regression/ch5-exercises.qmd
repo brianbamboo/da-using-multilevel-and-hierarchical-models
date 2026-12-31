@@ -28,6 +28,7 @@ library(tidyr)
 ```
 
 # Checklist
+
 - [ ] Exercise 1 - Dec 5
 - [x] Exercise 2
 - [x] Exercise 3
@@ -47,13 +48,12 @@ library(tidyr)
 # Exercises
 
 ::: {.panel-tabset}
-
 ## E1
 
-1. The folder `nes` contains the survey data of presidential preference and income for the 1992 election analyzed in Section 5.1, along with other variables including sex, ethnicity, education, party identification, and political ideology.
+1.  The folder `nes` contains the survey data of presidential preference and income for the 1992 election analyzed in Section 5.1, along with other variables including sex, ethnicity, education, party identification, and political ideology.
 
 ::: {.callout-note appearance="minimal"}
-a. Fit a logistic regression predicting support for Bush given all these inputs. Consider how to include these as regression predictors and also consider possible interactions.
+a.  Fit a logistic regression predicting support for Bush given all these inputs. Consider how to include these as regression predictors and also consider possible interactions.
 :::
 
 ```{r}
@@ -62,19 +62,18 @@ core_vars <- c("gender", "race", "educ1", "partyid7", "ideo7")
 df <- df[colnames(df) %in% core_vars]
 head(df)
 ```
+
 Honestly, the hardest part of this is always decoding the darn dataset! This is why I have a soft spot for analytics engineering - this data is nottt usable.
 
-
-
 ::: {.callout-note appearance="minimal"}
-Evaluate and compare the different models you have fit. Consider coefficient estimates and standard errors, residual plots, and deviances.
+b. Evaluate and compare the different models you have fit. Consider coefficient estimates and standard errors, residual plots, and deviances.
 :::
 
 ```{r}
 ```
 
 ::: {.callout-note appearance="minimal"}
-For your chosen model, discuss and compare the importance of each input variable in the prediction.
+c. For your chosen model, discuss and compare the importance of each input variable in the prediction.
 :::
 
 ```{r}
@@ -82,14 +81,14 @@ For your chosen model, discuss and compare the importance of each input variable
 
 ## E2
 
-2. Without using a computer, sketch the following logistic regression lines.
+2.  Without using a computer, sketch the following logistic regression lines.
 
 ::: {.callout-note appearance="minimal"}
-a. $\text{Pr}(y=1) = \text{logit}^{-1}(x)$
-b. $\text{Pr}(y=1) = \text{logit}^{-1}(2+x)$
-c. $\text{Pr}(y=1) = \text{logit}^{-1}(2x)$
-d. $\text{Pr}(y=1) = \text{logit}^{-1}(2+2x)$
-e. $\text{Pr}(y=1) = \text{logit}^{-1}(-2x)$
+a.  $\text{Pr}(y=1) = \text{logit}^{-1}(x)$
+b.  $\text{Pr}(y=1) = \text{logit}^{-1}(2+x)$
+c.  $\text{Pr}(y=1) = \text{logit}^{-1}(2x)$
+d.  $\text{Pr}(y=1) = \text{logit}^{-1}(2+2x)$
+e.  $\text{Pr}(y=1) = \text{logit}^{-1}(-2x)$
 :::
 
 Without a computer??? Not in 2026. What we *will* do is plot them out, and then interpret them.
@@ -127,49 +126,58 @@ ggplot(df_long, aes(x = x, y = y, color = Function)) +
 
 Interpretations:
 
-- a. For the default inverse-logit function with no input transformation, we see that an input of 0 $(x=0)$ corresponds to $\text{Pr}(y=1) = 0.5$, and lower $x$ corresponds to lower $\text{Pr}(y=1)$.
-- b. Adding 2 to the function input shifts the curve 2 units to the left, so that an input of $-2$ corresponds to $\text{Pr}(y=1) = 0.5$. Under this shifted function, the input of 0 corresponds to about $\text{Pr}(y=1) = 0.88$, so adding a positive number shifts the baseline in favor of $\text{Pr}(y=1)$.
-- c. Multiplying the function input by 2 increases the slope of the function, pulling it more vertical. It's still centered with the input of 0 corresponding to $\text{Pr}(y=1) = 0.5$, but the function is "more decisive" - a small change in input in either direction will have a larger impact on the $\text{Pr}(y=1)$ in either direction.
-- d. Multiplying the input by 2 *and* adding 2 to the function basically combines the impacts of (b) and (c) - we are increasing the sensitivity of the decision function and also shifting the baseline in favor of $\text{Pr}(y=1)$. *Note:* The midpoint is only shifted by 1 to the left overall, as we can interpret the shift actually as $2(x + 1)$ - the shift occurs first, and then the sensitivity scaling is applied to the entire input.
-- e. Finally, multiplying the function input by -2 is essentially reversing the impact of (c) - we're making the function more sensitive but also reversing the correspondence to $\text{Pr}(y=1)$, so lower input is associated with increased $\text{Pr}(y=1)$.
+- 
+
+  a.  For the default inverse-logit function with no input transformation, we see that an input of 0 $(x=0)$ corresponds to $\text{Pr}(y=1) = 0.5$, and lower $x$ corresponds to lower $\text{Pr}(y=1)$.
+
+- 
+
+  b.  Adding 2 to the function input shifts the curve 2 units to the left, so that an input of $-2$ corresponds to $\text{Pr}(y=1) = 0.5$. Under this shifted function, the input of 0 corresponds to about $\text{Pr}(y=1) = 0.88$, so adding a positive number shifts the baseline in favor of $\text{Pr}(y=1)$.
+
+- 
+
+  c.  Multiplying the function input by 2 increases the slope of the function, pulling it more vertical. It's still centered with the input of 0 corresponding to $\text{Pr}(y=1) = 0.5$, but the function is "more decisive" - a small change in input in either direction will have a larger impact on the $\text{Pr}(y=1)$ in either direction.
+
+- 
+
+  d.  Multiplying the input by 2 *and* adding 2 to the function basically combines the impacts of (b) and (c) - we are increasing the sensitivity of the decision function and also shifting the baseline in favor of $\text{Pr}(y=1)$. *Note:* The midpoint is only shifted by 1 to the left overall, as we can interpret the shift actually as $2(x + 1)$ - the shift occurs first, and then the sensitivity scaling is applied to the entire input.
+
+- 
+
+  e.  Finally, multiplying the function input by -2 is essentially reversing the impact of (c) - we're making the function more sensitive but also reversing the correspondence to $\text{Pr}(y=1)$, so lower input is associated with increased $\text{Pr}(y=1)$.
 
 ## E3
 
-3. You are interested in how well the combined earnings of the parents in a child's family predicts high school graduation. You are told that the probability a child graduates from high school is 27% for children whose parents earn no income and is 88% for children whose parents earn $60,000. Determine the logistic regression model that is consistent with this information. (For simplicity you may want to assume that income is measure in units of \$10,000).
+3.  You are interested in how well the combined earnings of the parents in a child's family predicts high school graduation. You are told that the probability a child graduates from high school is 27% for children whose parents earn no income and is 88% for children whose parents earn \$60,000. Determine the logistic regression model that is consistent with this information. (For simplicity you may want to assume that income is measure in units of \$10,000).
 
 The information provided us gives us the following system of equations:
 
-$$\log \frac{0.27}{1-0.27} = \beta_0 \implies \beta_0 \approx -0.995 $$
-$$\log \frac{0.88}{1-0.88} = \beta_0 + \beta_1\cdot \text{income}$$
-(Following the suggestion above, note that we define `income` in units of $10,000)
-$$1.99243 = -0.995 + \beta_1 \cdot 6 \implies \beta_1 \approx 0.498$$  
-So the logistic regression that is implied by the information provided is:
-$$\log \frac{p}{1-p} = -0.995 + 0.498 \cdot \text{income}$$
+$$\log \frac{0.27}{1-0.27} = \beta_0 \implies \beta_0 \approx -0.995 $$ $$\log \frac{0.88}{1-0.88} = \beta_0 + \beta_1\cdot \text{income}$$ (Following the suggestion above, note that we define `income` in units of \$10,000) $$1.99243 = -0.995 + \beta_1 \cdot 6 \implies \beta_1 \approx 0.498$$\
+So the logistic regression that is implied by the information provided is: $$\log \frac{p}{1-p} = -0.995 + 0.498 \cdot \text{income}$$
 
 ## E4
 
-4. Perform a logistic regression for a problem of interest to you. This can be from a research project, a previous class, or some data you download.
+4.  Perform a logistic regression for a problem of interest to you. This can be from a research project, a previous class, or some data you download.
 
 ## E5
 
-5. In a class of 50 students, a logistic regression is performed of course grade (pass or fail) on midterm exam score (continuous values with mean 60 and standard deviation 15). The fitted model is $\text{Pr(pass)} = \text{logit}^{-1}(-24 + 0.4x)$
+5.  In a class of 50 students, a logistic regression is performed of course grade (pass or fail) on midterm exam score (continuous values with mean 60 and standard deviation 15). The fitted model is $\text{Pr(pass)} = \text{logit}^{-1}(-24 + 0.4x)$
 
 ::: {.callout-note appearance="minimal"}
-a. Graph the fitted model.
+a.  Graph the fitted model.
 :::
 
 ::: {.callout-note appearance="minimal"}
-b.
+b.  
 :::
 
 ::: {.callout-note appearance="minimal"}
-c.
+c.  
 :::
-
 
 ## E6
 
-6. Latent-data formulation of the logistic model:
+6.  Latent-data formulation of the logistic model:
 
 ## E7
 
@@ -180,6 +188,4 @@ c.
 ## E10
 
 ## E11
-
 :::
-

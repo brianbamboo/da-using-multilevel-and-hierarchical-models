@@ -1,6 +1,64 @@
 ---
-title: "ch11-exercises"
-format: html
-editor: visual
+title: "Chapter 5 - Logistic regression"
+output: html_document
+execute:
+  out-width: "100%"
+  fig-width: 20
+  fig-height: 5
+format:
+  html:
+    fontsize: 0.9em
+editor: source
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_knit$set(root.dir = "~/Development/da-using-mulitlevel-and-hierarchical-models/src/da_using_multilevel_and_hierarchical_models/")
+knitr::opts_chunk$set(
+  fig.width = 12,
+  fig.height = 5
+)
+
+library(dplyr)
+library(ggplot2)
+library(patchwork)
+library(arm)
+library(scales)
+library(foreign)
+library(tidyr)
+```
+
+# Checklist
+
+- [ ] Exercise 1
+- [ ] Exercise 2
+- [ ] Exercise 3
+- [ ] Exercise 4
+- [ ] Clean up content
+- [ ] Clean up styling
+- [ ] Read chapter
+- [ ] Write up Medium post summarizing key takeaways
+
+# Exercises
+
+::: panel-tabset
+## E1
+
+1. The file `apt.dat` in the folder `rodents` contains data on rodent infestation in a sample of New York City apartments (see codebook `rodents.doc`). The file `dist.dat` contains data on the 55 "community districts" (neighborhoods) in the city.
+
+::: {.callout-note appearance="minimal"}
+a. Write the notation for a varying intercept multilevel logistic regression (with community districts as the groups) for the probability of rodent infestation using the individual-level predictors but no group-level predictors.
+:::
+
+::: {.callout-note appearance="minimal"}
+b. Expand the model in (a) by including the variables in `dist.dat` as group-level predictors.
+:::
+
+## E2
+
+## E3
+
+## E4
+
+
+:::
