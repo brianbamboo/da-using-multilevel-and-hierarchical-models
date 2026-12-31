@@ -33,8 +33,8 @@ library(foreign)
 - [x] Exercise 4
 - [x] Exercise 5
 - [x] Exercise 6
-- [ ] Exercise 7 - Finish on Dec 5
-- [ ] Exercise 8 - Finish on Dec 6
+- [ ] Exercise 7 - Finish on Dec 6
+- [x] Exercise 8
 - [ ] Clean up content
 - [ ] Clean up styling
 - [ ] Read chapter
@@ -743,16 +743,63 @@ The interpretation would be: a 1% increase in average price of cigarettes purcha
 7. Sequence of regressions: find a regression problem that is of interest to you and can be performed repeatedly (for example, data from several years, or for several countries). Perform a separate analysis for each year, or country, and display the estimates in a plot as in Figure 4.6 on page 74.
 
 ```{r}
-# TK - Dec 5
 ```
 
 ## E8
 
-8. Return to the teaching evaluations data from Exercise 3.5. Fit regression models predicting evaluations given many of the inputs in the dataset. Consider interactions, combinations of predictors, and transformations, as appropriate. Consider several models, discuss in detail the final model that you choose, and also explain why you chose it rather than the others you ahd considered.
+8. Return to the teaching evaluations data from Exercise 3.5. Fit regression models predicting evaluations given many of the inputs in the dataset. Consider interactions, combinations of predictors, and transformations, as appropriate. Consider several models, discuss in detail the final model that you choose, and also explain why you chose it rather than the others you had considered.
 
 ```{r}
-# TK - Dec 6
+# Load dataset and restrict to core variables.
+beauty <- read.table("./data/beauty/ProfEvaltnsBeautyPublic.csv", sep=",", header=TRUE)
+core_vars <- c('courseevaluation', 'btystdave', 'female', 'age', 'minority', 'nonenglish', 'lower')
+beauty <- beauty[colnames(beauty) %in% core_vars]
 ```
 
+I'll work through 3 more regression models so I don't end up working on this into perpetuity.
+
+We last left off with the 4 variable regression including `btystdave`, `age`, `female`, `minority`, and all two-way interactions not including the `btystdave` evaluation interactions. 
+
+I'll start off by adding the last two variables in and then also add all two-way interactions in.
+
+```{r}
+reg <- lm(courseevaluation ~ . + (.)^2, data=beauty)
+summary(reg)
+```
+
+Comparing this "saturated" model with the model we last left off with, adjusted $R^2$ increases to 0.1724 from 0.1103, so we can say that this combination of predictors is explaining the variation in `courseevaluation` better than the reduced model. However, there's *a lot* of variables! Let's try to simplify it a bit to improve the interpretability. 
+
+While the best approach might be surgically remove variables 1 by 1 and examine how the regression fit changes, in the interest of time, we'll fit our second model by removing all the insignificant two-way interactions.
+
+```{r}
+reg2 <- lm(courseevaluation ~ . + minority*female + minority*lower + age*btystdave + age*female + female*lower + female*nonenglish, data=beauty)
+summary(reg2)
+```
+
+This model appears to have preserved most of the explainability (adjusted $R^2$ = 0.1653) while pruning 9 predictors! I'll walk through coefficient interpretation for a few of the interactions that are significant:
+
+- Being both `female` + a non-native English speaker is associated with a 0.46 unit increase in `courseevaluation` beyond the sum of their individual main effects.
+- Being both `female` + teaching a lower-division course is associated with a 0.23 unit decrease in `courseevaluation` beyond the sum of their individual main effects.
+- For females, each additional year of age is associated with a -0.02 unit decrease in `courseevaluation` beyond the baseline `age` slope.
+- A 1-unit increase in the interaction of `age:btystdave` is associated with a 0.013 increase in `courseevaluation`. This is a bit hard to interpret overall.
+- Being both `minority` + teaching a lower-division course is associated with a 0.46 unit increase in `courseevaluation` beyond the sum of their individual main effects.
+- Being both `female` + `minority` is associated with a 0.59 unit decrease in `courseevaluation` beyond the sum of their individual main effects.
+
+Note that the actual effect of any variable is a bit complex to calculate, as it requires adding coefficients across multiple predictors, so I'm not going to actually do it here.
+
+By magnitude, `female`, `nonenglish`, `btystdave`, `minority:female`, `minority:lower`, `female:nonenglish`, and `female:lower` have the strongest per-unit relationship with `courseevaluation` - though noting that because many of these are binary variables, the coefficient magnitude will naturally be higher than that of a continuous variable like `age`. 
+
+Also, controlling for all of these variables, it appears that `btystdave` has a negative baseline relationship with `courseevaluation`, suggesting that factors other than the beauty score are more related to the course evaluation.
+
+For our last model, I'm going try a custom transformation. I wonder whether $age^2$ would have a meaningful effect - that is, the impact of age increases the older the instructor gets. I'm going to add the quadratic term for both `age` and the `age:female` interaction to capture quadratic age effects by gender.
+
+```{r}
+reg3 <- lm(courseevaluation ~ . + minority*female + minority*lower + age*btystdave + age*female + female*lower + female*nonenglish + I(age^2) + I(female*age^2), data=beauty)
+summary(reg3)
+```
+
+Okay, I thought the hypothesis made sense to me, but it didn't actually improve our regression meaningfully (adjusted $R^2$ = 0.1657). So we'll stick with the second regression because it explains the most variation in `courseevaluation` while pruning insignificant predictors for regression interpretability.
+
+- Choosing a slightly lower adjusted $R^2$ is an acceptable trade-off here because it makes the overall regression more interpretable. We currently aren't using the model for prediction (in which case we would run a train/test fitting process), so I'm choosing to optimize for model interpretability. The adjusted $R^2$ = 0.1653 of the pruned model is still a significant improvement over where we left off in Exercise 3.5 (adjusted $R^2$ = 0.1103).
 
 :::

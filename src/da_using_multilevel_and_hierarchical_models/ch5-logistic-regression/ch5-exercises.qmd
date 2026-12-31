@@ -56,11 +56,29 @@ library(tidyr)
 a. Fit a logistic regression predicting support for Bush given all these inputs. Consider how to include these as regression predictors and also consider possible interactions.
 :::
 
-::: {.callout-note appearance="minimal"}
-:::
+```{r}
+df <- read.dta("./data/nes/nes5200_processed_voters_realideo.dta")
+core_vars <- c("gender", "race", "educ1", "partyid7", "ideo7")
+df <- df[colnames(df) %in% core_vars]
+head(df)
+```
+Honestly, the hardest part of this is always decoding the darn dataset! This is why I have a soft spot for analytics engineering - this data is nottt usable.
+
+
 
 ::: {.callout-note appearance="minimal"}
+Evaluate and compare the different models you have fit. Consider coefficient estimates and standard errors, residual plots, and deviances.
 :::
+
+```{r}
+```
+
+::: {.callout-note appearance="minimal"}
+For your chosen model, discuss and compare the importance of each input variable in the prediction.
+:::
+
+```{r}
+```
 
 ## E2
 

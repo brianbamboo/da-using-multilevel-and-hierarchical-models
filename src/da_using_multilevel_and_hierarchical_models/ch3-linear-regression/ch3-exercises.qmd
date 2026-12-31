@@ -1016,7 +1016,6 @@ See also Felton, Mitchell, and Stinson (2003) for more on this topic.
 Okay, I think I have enough practice for now fitting models, but I'll do one with interactions and then I'll explain what a `predictor` is vs. `an input`.
 
 ```{r}
-reg <- lm(courseevaluation ~ btystdave + age + female, data=beauty)
 reg <- lm(courseevaluation ~ btystdave + age + female + minority + age*female + age*minority + minority*female, data=beauty)
 summary(reg)
 ```

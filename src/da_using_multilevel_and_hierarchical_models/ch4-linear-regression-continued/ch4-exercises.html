@@ -137,14 +137,14 @@ window.Quarto = {
 <section id="checklist" class="level1">
 <h1>Checklist</h1>
 <ul class="task-list">
-<li><label><input type="checkbox">Exercise 1 - Dec 5 - Finish pt b</label></li>
+<li><label><input type="checkbox" checked="">Exercise 1</label></li>
 <li><label><input type="checkbox">Exercise 2 - Dec 6 - remaining - test a variable transformation + explain coefs in pt4</label></li>
 <li><label><input type="checkbox" checked="">Exercise 3</label></li>
 <li><label><input type="checkbox" checked="">Exercise 4</label></li>
 <li><label><input type="checkbox" checked="">Exercise 5</label></li>
 <li><label><input type="checkbox" checked="">Exercise 6</label></li>
-<li><label><input type="checkbox">Exercise 7 - Finish on Dec 5</label></li>
-<li><label><input type="checkbox">Exercise 8 - Finish on Dec 6</label></li>
+<li><label><input type="checkbox">Exercise 7 - Finish on Dec 6</label></li>
+<li><label><input type="checkbox">Exercise 8 - Finish on Dec 5</label></li>
 <li><label><input type="checkbox">Clean up content</label></li>
 <li><label><input type="checkbox">Clean up styling</label></li>
 <li><label><input type="checkbox">Read chapter</label></li>
@@ -1422,17 +1422,159 @@ X_i = \begin{cases}
 <ol start="7" type="1">
 <li>Sequence of regressions: find a regression problem that is of interest to you and can be performed repeatedly (for example, data from several years, or for several countries). Perform a separate analysis for each year, or country, and display the estimates in a plot as in Figure 4.6 on page 74.</li>
 </ol>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="co"># TK - Dec 5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
 </div>
 <div id="tabset-1-8" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-8-tab">
 <ol start="8" type="1">
-<li>Return to the teaching evaluations data from Exercise 3.5. Fit regression models predicting evaluations given many of the inputs in the dataset. Consider interactions, combinations of predictors, and transformations, as appropriate. Consider several models, discuss in detail the final model that you choose, and also explain why you chose it rather than the others you ahd considered.</li>
+<li>Return to the teaching evaluations data from Exercise 3.5. Fit regression models predicting evaluations given many of the inputs in the dataset. Consider interactions, combinations of predictors, and transformations, as appropriate. Consider several models, discuss in detail the final model that you choose, and also explain why you chose it rather than the others you had considered.</li>
 </ol>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="co"># TK - Dec 6</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Load dataset and restrict to core variables.</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>beauty <span class="ot">&lt;-</span> <span class="fu">read.table</span>(<span class="st">"./data/beauty/ProfEvaltnsBeautyPublic.csv"</span>, <span class="at">sep=</span><span class="st">","</span>, <span class="at">header=</span><span class="cn">TRUE</span>)</span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>core_vars <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">'courseevaluation'</span>, <span class="st">'btystdave'</span>, <span class="st">'female'</span>, <span class="st">'age'</span>, <span class="st">'minority'</span>, <span class="st">'nonenglish'</span>, <span class="st">'lower'</span>)</span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a>beauty <span class="ot">&lt;-</span> beauty[<span class="fu">colnames</span>(beauty) <span class="sc">%in%</span> core_vars]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>I’ll work through 3 more regression models so I don’t end up working on this into perpetuity.</p>
+<p>We last left off with the 4 variable regression including <code>btystdave</code>, <code>age</code>, <code>female</code>, <code>minority</code>, and all two-way interactions not including the <code>btystdave</code> evaluation interactions.</p>
+<p>I’ll start off by adding the last two variables in and then also add all two-way interactions in.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>reg <span class="ot">&lt;-</span> <span class="fu">lm</span>(courseevaluation <span class="sc">~</span> . <span class="sc">+</span> (.)<span class="sc">^</span><span class="dv">2</span>, <span class="at">data=</span>beauty)</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(reg)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = courseevaluation ~ . + (.)^2, data = beauty)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-1.78747 -0.33653  0.03469  0.34362  1.10832 
+
+Coefficients:
+                      Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)           3.981054   0.216749  18.367  &lt; 2e-16 ***
+minority             -0.921100   0.714181  -1.290 0.197821    
+age                   0.002150   0.004134   0.520 0.603260    
+btystdave            -0.419430   0.192216  -2.182 0.029631 *  
+female                0.896701   0.291859   3.072 0.002255 ** 
+lower                 0.045740   0.318234   0.144 0.885779    
+nonenglish           -1.663363   0.974006  -1.708 0.088386 .  
+minority:age          0.023758   0.015562   1.527 0.127548    
+minority:btystdave    0.147939   0.139054   1.064 0.287958    
+minority:female      -0.596398   0.225289  -2.647 0.008405 ** 
+minority:lower        0.320470   0.176283   1.818 0.069753 .  
+minority:nonenglish   0.087783   0.368458   0.238 0.811802    
+age:btystdave         0.011632   0.003560   3.267 0.001171 ** 
+age:female           -0.021877   0.005972  -3.663 0.000279 ***
+age:lower             0.001702   0.006282   0.271 0.786552    
+age:nonenglish        0.022478   0.017687   1.271 0.204441    
+btystdave:female     -0.056090   0.077429  -0.724 0.469196    
+btystdave:lower       0.099474   0.064616   1.539 0.124405    
+btystdave:nonenglish -0.238423   0.517091  -0.461 0.644965    
+female:lower         -0.243724   0.115588  -2.109 0.035546 *  
+female:nonenglish     0.514650   0.269886   1.907 0.057181 .  
+lower:nonenglish      0.268010   0.424370   0.632 0.528010    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.5048 on 441 degrees of freedom
+Multiple R-squared:   0.21, Adjusted R-squared:  0.1724 
+F-statistic: 5.583 on 21 and 441 DF,  p-value: 2.32e-13</code></pre>
+</div>
+</div>
+<p>Comparing this “saturated” model with the model we last left off with, adjusted <span class="math inline">\(R^2\)</span> increases to 0.1724 from 0.1103, so we can say that this combination of predictors is explaining the variation in <code>courseevaluation</code> better than the reduced model. However, there’s <em>a lot</em> of variables! Let’s try to simplify it a bit to improve the interpretability.</p>
+<p>While the best approach might be surgically remove variables 1 by 1 and examine how the regression fit changes, in the interest of time, we’ll fit our second model by removing all the insignificant two-way interactions.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a>reg2 <span class="ot">&lt;-</span> <span class="fu">lm</span>(courseevaluation <span class="sc">~</span> . <span class="sc">+</span> minority<span class="sc">*</span>female <span class="sc">+</span> minority<span class="sc">*</span>lower <span class="sc">+</span> age<span class="sc">*</span>btystdave <span class="sc">+</span> age<span class="sc">*</span>female <span class="sc">+</span> female<span class="sc">*</span>lower <span class="sc">+</span> female<span class="sc">*</span>nonenglish, <span class="at">data=</span>beauty)</span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(reg2)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = courseevaluation ~ . + minority * female + minority * 
+    lower + age * btystdave + age * female + female * lower + 
+    female * nonenglish, data = beauty)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-1.78025 -0.32965  0.05892  0.35107  1.12702 
+
+Coefficients:
+                   Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)        3.864563   0.176695  21.871  &lt; 2e-16 ***
+minority           0.057228   0.133167   0.430 0.667585    
+age                0.004672   0.003329   1.404 0.161097    
+btystdave         -0.463989   0.145058  -3.199 0.001478 ** 
+female             0.742665   0.268866   2.762 0.005976 ** 
+lower              0.116225   0.068025   1.709 0.088220 .  
+nonenglish        -0.449128   0.153456  -2.927 0.003599 ** 
+minority:female   -0.592113   0.155338  -3.812 0.000157 ***
+minority:lower     0.455007   0.152679   2.980 0.003037 ** 
+age:btystdave      0.013431   0.003033   4.428  1.2e-05 ***
+age:female        -0.018202   0.005494  -3.313 0.000997 ***
+female:lower      -0.228641   0.109558  -2.087 0.037456 *  
+female:nonenglish  0.460536   0.218057   2.112 0.035237 *  
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.507 on 450 degrees of freedom
+Multiple R-squared:  0.1869,    Adjusted R-squared:  0.1653 
+F-statistic: 8.622 on 12 and 450 DF,  p-value: 7.769e-15</code></pre>
+</div>
+</div>
+<p>This model appears to have preserved most of the explainability (adjusted <span class="math inline">\(R^2\)</span> = 0.1653) while pruning 9 predictors! I’ll walk through coefficient interpretation for a few of the interactions that are significant:</p>
+<ul>
+<li>Being both <code>female</code> + a non-native English speaker is associated with a 0.46 unit increase in <code>courseevaluation</code> beyond the sum of their individual main effects.</li>
+<li>Being both <code>female</code> + teaching a lower-division course is associated with a 0.23 unit decrease in <code>courseevaluation</code> beyond the sum of their individual main effects.</li>
+<li>For females, each additional year of age is associated with a -0.02 unit decrease in <code>courseevaluation</code> beyond the baseline <code>age</code> slope.</li>
+<li>A 1-unit increase in the interaction of <code>age:btystdave</code> is associated with a 0.013 increase in <code>courseevaluation</code>. This is a bit hard to interpret overall.</li>
+<li>Being both <code>minority</code> + teaching a lower-division course is associated with a 0.46 unit increase in <code>courseevaluation</code> beyond the sum of their individual main effects.</li>
+<li>Being both <code>female</code> + <code>minority</code> is associated with a 0.59 unit decrease in <code>courseevaluation</code> beyond the sum of their individual main effects.</li>
+</ul>
+<p>Note that the actual effect of any variable is a bit complex to calculate, as it requires adding coefficients across multiple predictors, so I’m not going to actually do it here.</p>
+<p>By magnitude, <code>female</code>, <code>nonenglish</code>, <code>btystdave</code>, <code>minority:female</code>, <code>minority:lower</code>, <code>female:nonenglish</code>, and <code>female:lower</code> have the strongest per-unit relationship with <code>courseevaluation</code> - though noting that because many of these are binary variables, the coefficient magnitude will naturally be higher than that of a continuous variable like <code>age</code>.</p>
+<p>Also, controlling for all of these variables, it appears that <code>btystdave</code> has a negative baseline relationship with <code>courseevaluation</code>, suggesting that factors other than the beauty score are more related to the course evaluation.</p>
+<p>For our last model, I’m going try a custom transformation. I wonder whether <span class="math inline">\(age^2\)</span> would have a meaningful effect - that is, the impact of age increases the older the instructor gets. I’m going to add the quadratic term for both <code>age</code> and the <code>age:female</code> interaction to capture quadratic age effects by gender.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>reg3 <span class="ot">&lt;-</span> <span class="fu">lm</span>(courseevaluation <span class="sc">~</span> . <span class="sc">+</span> minority<span class="sc">*</span>female <span class="sc">+</span> minority<span class="sc">*</span>lower <span class="sc">+</span> age<span class="sc">*</span>btystdave <span class="sc">+</span> age<span class="sc">*</span>female <span class="sc">+</span> female<span class="sc">*</span>lower <span class="sc">+</span> female<span class="sc">*</span>nonenglish <span class="sc">+</span> <span class="fu">I</span>(age<span class="sc">^</span><span class="dv">2</span>) <span class="sc">+</span> <span class="fu">I</span>(female<span class="sc">*</span>age<span class="sc">^</span><span class="dv">2</span>), <span class="at">data=</span>beauty)</span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(reg3)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = courseevaluation ~ . + minority * female + minority * 
+    lower + age * btystdave + age * female + female * lower + 
+    female * nonenglish + I(age^2) + I(female * age^2), data = beauty)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-1.8254 -0.3224  0.0335  0.3548  1.2357 
+
+Coefficients:
+                    Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)        3.0205838  0.7622254   3.963 8.62e-05 ***
+minority           0.0221823  0.1353170   0.164  0.86986    
+age                0.0400978  0.0312708   1.282  0.20041    
+btystdave         -0.3824831  0.1565449  -2.443  0.01494 *  
+female             0.3648849  1.3959193   0.261  0.79391    
+lower              0.1109753  0.0680999   1.630  0.10389    
+nonenglish        -0.4363215  0.1536646  -2.839  0.00472 ** 
+I(age^2)          -0.0003569  0.0003128  -1.141  0.25450    
+I(female * age^2) -0.0002744  0.0006816  -0.403  0.68743    
+minority:female   -0.5896112  0.1592645  -3.702  0.00024 ***
+minority:lower     0.4719737  0.1549566   3.046  0.00246 ** 
+age:btystdave      0.0117200  0.0032796   3.574  0.00039 ***
+age:female         0.0030705  0.0626247   0.049  0.96092    
+female:lower      -0.2481063  0.1137270  -2.182  0.02966 *  
+female:nonenglish  0.5094682  0.2242002   2.272  0.02354 *  
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.5068 on 448 degrees of freedom
+Multiple R-squared:  0.191, Adjusted R-squared:  0.1657 
+F-statistic: 7.555 on 14 and 448 DF,  p-value: 2.527e-14</code></pre>
+</div>
+</div>
+<p>Okay, I thought the hypothesis made sense to me, but it didn’t actually improve our regression meaningfully (adjusted <span class="math inline">\(R^2\)</span> = 0.1657). So we’ll stick with the second regression because it explains the most variation in <code>courseevaluation</code> while pruning insignificant predictors for regression interpretability.</p>
+<ul>
+<li>Choosing a slightly lower adjusted <span class="math inline">\(R^2\)</span> is an acceptable trade-off here because it makes the overall regression more interpretable. We currently aren’t using the model for prediction (in which case we would run a train/test fitting process), so I’m choosing to optimize for model interpretability. The adjusted <span class="math inline">\(R^2\)</span> = 0.1653 of the pruned model is still a significant improvement over where we left off in Exercise 3.5 (adjusted <span class="math inline">\(R^2\)</span> = 0.1103).</li>
+</ul>
 </div>
 </div>
 </div>
