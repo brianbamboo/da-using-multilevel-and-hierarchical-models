@@ -1,0 +1,114 @@
+---
+title: "Chapter 12 - Multilevel linear models - the basics"
+output: html_document
+execute:
+  out-width: "100%"
+  fig-width: 20
+  fig-height: 5
+format:
+  html:
+    fontsize: 0.9em
+editor: source
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_knit$set(root.dir = "~/Development/da-using-mulitlevel-and-hierarchical-models/src/da_using_multilevel_and_hierarchical_models/")
+knitr::opts_chunk$set(
+  fig.width = 12,
+  fig.height = 5
+)
+
+library(dplyr)
+library(ggplot2)
+library(patchwork)
+library(arm)
+library(scales)
+library(foreign)
+library(tidyr)
+library(readr)
+library(stringr)
+```
+
+# Checklist
+
+- [ ] Exercise 1
+- [ ] Exercise 2
+- [ ] Exercise 3
+- [ ] Exercise 4
+- [ ] Exercise 5
+- [ ] Exercise 6
+- [ ] Exercise 7
+- [ ] Exercise 8
+- [ ] Exercise 9
+- [ ] Clean up content
+- [ ] Clean up styling
+- [ ] Read chapter
+- [ ] Write up Medium post summarizing key takeaways
+
+# Exercises
+
+
+::: panel-tabset
+
+## E1
+
+1. Using data of your own that are appropriate for a multilevel model, write the model in the five ways discusse din Section 12.5.
+
+## E2, 3, 4
+
+2. Continuing with the analysis of the CD4 data from Exercise 11.4:
+
+
+3. Predictions for new observations and new groups:
+
+
+4. Posterior predictive checking: continuing the previous exercise
+
+## E5
+
+5. Using the radon data, include county sample size as a group-level predictor and write the varying-intercept model. Fit this model using `lmer()`.
+
+## E6
+
+6. Return to the beauty and teaching evaluations introduced in Exercise 3.5 and 4.8.
+
+::: {.callout-note appearance="minimal"}
+a.
+:::
+
+::: {.callout-note appearance="minimal"}
+b.
+:::
+
+::: {.callout-note appearance="minimal"}
+c.
+:::
+
+## E7
+
+7. This exercise will use the data you found for Exercise 4.7. This time, rather than repeating the same analysis across each year, or country (or whatever group the data varies across), fit a multilevel model using `lmer()` instead. COmpare the results to those obtained in your earlier analysis.
+
+## E8
+
+8. Simulate data (outcome, individual predictor, group indicator, and group-level predictor) that would be appropriate for a multi-level model. See how partial pooling changes as you vary the sample size in each group and the number of groups.
+
+## E9
+
+9. Number of observations and number of groups:
+
+::: {.callout-note appearance="minimal"}
+a.
+:::
+
+::: {.callout-note appearance="minimal"}
+b. Repeat setp (a) a few times, with a different random sample each time, and summarize how the estimates vary.
+:::
+
+::: {.callout-note appearance="minimal"}
+c. Repeat step (a), but this time taking a cluster sample: a random sample of one-fifth of the countries, but then all the houses within each sampled country.
+:::
+
+
+
+:::

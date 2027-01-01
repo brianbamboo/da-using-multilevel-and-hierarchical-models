@@ -1,5 +1,5 @@
 ---
-title: "Chapter 5 - Logistic regression"
+title: "Chapter 11 - Multilevel structures"
 output: html_document
 execute:
   out-width: "100%"
@@ -27,13 +27,14 @@ library(scales)
 library(foreign)
 library(tidyr)
 library(readr)
+library(stringr)
 ```
 
 # Checklist
 
 - [ ] Exercise 1
 - [ ] Exercise 2
-- [ ] Exercise 3
+- [x] Exercise 3
 - [x] Exercise 4
 - [ ] Clean up content
 - [ ] Clean up styling
@@ -275,17 +276,108 @@ c. Write a multilevel regression as in (11.5)-(11.7). Explain the meaning of all
 
 3. The folder `olympics` has seven judges' ratings of seven figure skaters (on two criteria: "technical merit" and "artistic impression") from the 1932 Winter Olympics.
 
+Okay, so again, the data link was broken on the ARM website, so I had Gemini help me with the file download and loading. I'll add comments inline to explain what it's doing.
+
+```{r}
+# read.fwf is a read function for fixed-width format text files.
+olympics_raw <- read.fwf(
+  file = "./data/olympics/olympics1932.txt",
+  widths = c(2, 14, 9, 9, 9, 9, 9, 9, 9),
+  skip = 21,
+  header = FALSE,
+  stringsAsFactors = FALSE
+)
+
+# Rename to nicer column names
+colnames(olympics_raw) <- c(
+  "pair", "criterion",
+  "judge_1", "judge_2", "judge_3", "judge_4",
+  "judge_5", "judge_6", "judge_7"
+)
+
+# Country lookup tables from lines 1-21 of olympics1932.txt
+pair_countries <- tibble::tibble(
+  pair = 1:7,
+  pair_country = c("FRA", "USA", "HUN", "HUN", "CAN", "CAN", "USA")
+)
+
+judge_countries <- tibble::tibble(
+  judge = paste0("judge_", 1:7),
+  judge_country = c("HUN", "NOR", "AUT", "FIN", "FRA", "GBR", "USA")
+)
+
+# Fill NAs for pair, and trim whitespace (fixed-width text files will have extra whitespace by design)
+olympics <- olympics_raw |>
+  as_tibble() |>
+  fill(pair, .direction = "down") |>
+  mutate(criterion = str_trim(criterion))
+
+olympics_long <- olympics |>
+  pivot_longer(
+    cols = starts_with("judge_"),
+    names_to = "judge",
+    values_to = "score"
+  )
+
+olympics
+```
+
 ::: {.callout-note appearance="minimal"}
 a. Construct a 7x7x2 array of the data (ordered by skater, judge, and judging criterion.)
 :::
 
+Tibbles don't support 3 dimensions, so we had to do this with a native R array. Gemini helped with this because I needed help to understand the fill order, but I've added comments to explain what is happening.
+
+```{r}
+scores_array <- array(
+  olympics_long |>
+    arrange(criterion, judge, pair) |>
+    # Pull a vector of ordered score values to populate in the array.
+    pull(score),
+  dim = c(7, 7, 2),
+  # R fills columns by the first-columns first, so we fill criterion_1, judge_1, pair 1 thru 7, then criterion_1, judge_2, pair 1 thru 7, etc.
+  # This matches the sort order that we had arrange output
+  dimnames = list(
+    pair = paste0("pair_", 1:7),
+    judge = paste0("judge_", 1:7),
+    criterion = sort(unique(olympics_long$criterion))
+  )
+)
+
+dim(scores_array)
+
+scores_array
+```
+
 ::: {.callout-note appearance="minimal"}
-b. Reformulate the data was 98x4 array (similar to the top table in Figure 11.7), where the first two columns are the technical merit and artistic impression scores, the third column is a skater ID, and the fourth column is a judge ID.
+b. Reformulate the data as a 98x4 array (similar to the top table in Figure 11.7), where the first two columns are the technical merit and artistic impression scores, the third column is a skater ID, and the fourth column is a judge ID.
 :::
+
+Note: With 7 skater pairs and 7 judges, placing both scores side by side yields a 49 × 4 table (7 × 7 rows) rather than 98 × 4, correcting a typo in the prompt (98 is the total count of individual scores across both criteria).
+
+```{r}
+olympics_long_reshaped <- olympics_long |>
+  pivot_wider(id_cols = c("pair", "judge"),
+              names_from = "criterion",
+              values_from = "score") |>
+  dplyr::relocate(technical_score = Program, artistic_score = Performance)
+
+head(olympics_long_reshaped)
+```
 
 ::: {.callout-note appearance="minimal"}
 c. Add another column to this matrix representing an indicator variable that equals 1 if the skater and judge are from the same country, or 0 otherwise.
 :::
+
+```{r}
+olympics_long_reshaped <- olympics_long_reshaped |>
+  left_join(pair_countries, by="pair") |>
+  left_join(judge_countries, by="judge") |>
+  mutate(same_country=as.numeric(pair_country==judge_country)) |>
+  dplyr::select(-pair_country, -judge_country)
+
+head(olympics_long_reshaped)
+```
 
 ## E4
 
