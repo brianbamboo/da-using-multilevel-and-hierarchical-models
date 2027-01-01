@@ -26,6 +26,7 @@ library(arm)
 library(scales)
 library(foreign)
 library(tidyr)
+library(readr)
 ```
 
 # Checklist
@@ -33,10 +34,10 @@ library(tidyr)
 - [ ] Exercise 1
 - [ ] Exercise 2
 - [ ] Exercise 3
-- [ ] Exercise 4
+- [x] Exercise 4
 - [ ] Clean up content
 - [ ] Clean up styling
-- [ ] Read chapter
+- [x] Read chapter
 - [ ] Write up Medium post summarizing key takeaways
 
 # Exercises
@@ -44,21 +45,449 @@ library(tidyr)
 ::: panel-tabset
 ## E1
 
-1. The file `apt.dat` in the folder `rodents` contains data on rodent infestation in a sample of New York City apartments (see codebook `rodents.doc`). The file `dist.dat` contains data on the 55 "community districts" (neighborhoods) in the city.
+1.  The file `apt.dat` in the folder `rodents` contains data on rodent infestation in a sample of New York City apartments (see codebook `rodents.doc`). The file `dist.dat` contains data on the 55 "community districts" (neighborhoods) in the city.
+
+```{r}
+apt <- read.table("./data/rodents/apt.dat", header = TRUE, quote = "", comment.char = "")
+head(apt)
+str(apt)
+```
 
 ::: {.callout-note appearance="minimal"}
-a. Write the notation for a varying intercept multilevel logistic regression (with community districts as the groups) for the probability of rodent infestation using the individual-level predictors but no group-level predictors.
+a.  Write the notation for a varying intercept multilevel logistic regression (with community districts as the groups) for the probability of rodent infestation using the individual-level predictors but no group-level predictors.
 :::
 
+Using classical regression notation, the model is:
+
+\$\$ \text{Pr}(y_i=1) = \text{logit}\^{-1}(X_i\beta + \alpha\_{j\[i\]}) \quad \text{for }i = 1, ..., n
+
+\$\$ where $\alpha_{j[i]}$ represents the group-level random effects for the community district $j$ that is associated with observation $i$. The group-level random effects have the following distribution:
+
+$$
+\alpha_j \sim N(U_j\gamma, \sigma^2_\alpha) \quad \text{for }j = 1, ..., 20
+$$ In other words, the mean of each group's random effect is a linear combination of the group-level predictors and a coefficient vector plus some group-level variation $\sigma^2_\alpha$ (normally distributed around zero).
+
 ::: {.callout-note appearance="minimal"}
-b. Expand the model in (a) by including the variables in `dist.dat` as group-level predictors.
+b.  Expand the model in (a) by including the variables in `dist.dat` as group-level predictors.
 :::
 
 ## E2
 
+2.  Time-series cross-sectional data: download data with an outcome $y$ and predictors $X$ in each of $J$ countries for a series of $K$ consecutive years. The outcome should be some measure of educational achievement of children and the predictors should be some be a per capita income measure, a measure of income inequality and a variable summarizing how democratic the country is. For these countries, also create country-level predictors that are indicators for the countries' geographic regions.
+
+::: {.callout-note appearance="minimal"}
+Prework: find the data and download it.
+:::
+
+What do you mean they didn't provide me with data?! I think that if I tried to do this before AI existed, it would have been a pain to do; thankfully Gemini was able to help me find appropriate data to use. The data I've downloaded is as follows:
+
+| **Role** | **Variable & Code** | **Scale / Units** | **File Shape & Join Key** | **Original Source** | **Filename** |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Outcome | Primary completion rate (`SE.PRM.CMPT.ZS`) | `%` of relevant age group (can exceed `100%`) | Wide (`2014`–`2024` columns); skip 4 rows; join on `Country Code` | [World Bank Primary Completion Rate](https://worldbank.org) | `primary-completion-rate.csv` |
+| Predictor 1 | GNI per capita, PPP (`NY.GNP.PCAP.PP.KD`) | Constant 2021 international `$` | Wide (`2014`–`2024` columns); skip 4 rows; join on `Country Code` | [World Bank GNI per Capita, PPP](https://worldbank.org) | `gni-per-capita-ppp.csv` |
+| Predictor 2 | Gini index (`SI.POV.GINI`) | `0` (equal) to `100` (unequal) | Wide (`2014`–`2024` columns); skip 4 rows; join on `Country Code` | [World Bank Gini Index](https://worldbank.org) | `gini-index.csv` |
+| Predictor 3 | Electoral Democracy Index (`v2x_polyarchy`) | `0` to `1` (most democratic) | Long (one row per country-year); join on `Code` and `Year` | [Our World in Data Electoral Democracy Index](https://ourworldindata.org) | `electoral-democracy-index.csv` |
+
+Gemini will also help me load and merge the files - first, we'll define some variables about where we're reading the data from and where we want the loaded / clean data to be written.
+
+```{r}
+raw_dir <- "./ch11-multilevel-structures/education/raw-data"
+out_dir <- "./ch11-multilevel-structures/education"
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+
+find_raw_csv <- function(dir_path, pattern) {
+  hits <- list.files(
+    path = dir_path,
+    recursive = TRUE,
+    full.names = TRUE
+  )
+  file_names <- basename(hits)
+  hits <- hits[
+    grepl("\\.csv$", file_names, ignore.case = TRUE) &
+      grepl(pattern, file_names)
+  ]
+  if (length(hits) == 0) {
+    stop("No raw CSV found under ", dir_path, " matching: ", pattern)
+  }
+  hits[1]
+}
+
+raw_files <- c(
+  primary_completion = find_raw_csv(raw_dir, "^API_SE\\.PRM\\.CMPT\\.ZS_"),
+  gni_per_capita     = find_raw_csv(raw_dir, "^API_NY\\.GNP\\.PCAP\\.PP\\.KD_"),
+  gini_index         = find_raw_csv(raw_dir, "^API_SI\\.POV\\.GINI_"),
+  democracy          = find_raw_csv(raw_dir, "electoral-democracy-index")
+)
+
+targets <- file.path(out_dir, c(
+  primary_completion = "primary-completion-rate.csv",
+  gni_per_capita     = "gni-per-capita-ppp.csv",
+  gini_index         = "gini-index.csv",
+  democracy          = "electoral-democracy-index.csv"
+))
+names(targets) <- c("primary_completion", "gni_per_capita", "gini_index", "democracy")
+
+years <- as.character(2014:2024)
+```
+
+Then, using the defined paths and parameters, we actually load and write the cleaned datasets to our output path (thanks Gemini).
+
+```{r}
+# Load region variable for construction of "region indicator" later.
+meta_path <- find_raw_csv(raw_dir, "^Metadata_Country_API_SE\\.PRM\\.CMPT\\.ZS_")
+
+regions <- read_csv(
+  meta_path,
+  show_col_types = FALSE,
+  name_repair = "unique_quiet"
+) |>
+  dplyr::select(
+    iso3 = `Country Code`,
+    region = Region
+  ) |>
+  dplyr::filter(!is.na(region), region != "") |>
+  distinct(iso3, .keep_all = TRUE)
+
+# Function to load and write a cleaned version of the World Bank datasets.
+load_clean_wb <- function(raw_path, clean_path, indicator_code, value_col, regions_tbl = NULL) {
+  cleaned <- read_csv(
+    raw_path,
+    skip = 4,
+    show_col_types = FALSE,
+    name_repair = "unique_quiet"
+  ) |>
+    dplyr::filter(`Indicator Code` == indicator_code) |>
+    dplyr::select(
+      country_name = `Country Name`,
+      iso3 = `Country Code`,
+      any_of(years)
+    ) |>
+    pivot_longer(
+      cols = any_of(years),
+      names_to = "year",
+      values_to = value_col
+    ) |>
+    mutate(
+      year = as.integer(year),
+      "{value_col}" := as.numeric(.data[[value_col]])
+    )
+
+  if (!is.null(regions_tbl)) {
+    cleaned <- cleaned |>
+      left_join(regions_tbl, by = "iso3")
+  }
+
+  write_csv(cleaned, clean_path)
+  cleaned
+}
+
+completion <- load_clean_wb(
+  raw_files[["primary_completion"]],
+  targets[["primary_completion"]],
+  "SE.PRM.CMPT.ZS",
+  "primary_completion_rate",
+  regions_tbl = regions
+)
+gni <- load_clean_wb(
+  raw_files[["gni_per_capita"]],
+  targets[["gni_per_capita"]],
+  "NY.GNP.PCAP.PP.KD",
+  "gni_per_capita_ppp"
+)
+gini <- load_clean_wb(
+  raw_files[["gini_index"]],
+  targets[["gini_index"]],
+  "SI.POV.GINI",
+  "gini_index"
+)
+
+democracy_raw <- read_csv(
+  raw_files[["democracy"]],
+  show_col_types = FALSE,
+  name_repair = "unique_quiet"
+)
+
+democracy <- democracy_raw |>
+  dplyr::filter(!is.na(Code), nchar(Code) == 3, Year %in% 2014:2024) |>
+  dplyr::select(
+    country_name = Entity,
+    iso3 = Code,
+    year = Year,
+    democracy_index = contains("democracy", ignore.case = TRUE)
+  ) |>
+  dplyr::select(country_name, iso3, year, democracy_index = 4) |>
+  mutate(
+    year = as.integer(year),
+    democracy_index = as.numeric(democracy_index)
+  )
+
+write_csv(democracy, targets[["democracy"]])
+```
+
+Finally, we can join the individual datasets into a merged panel dataset (thanks Gemini).
+
+```{r}
+panel <- completion |>
+  full_join(dplyr::select(gni, iso3, year, gni_per_capita_ppp), by = c("iso3", "year")) |>
+  full_join(dplyr::select(gini, iso3, year, gini_index), by = c("iso3", "year")) |>
+  inner_join(dplyr::select(democracy, iso3, year, democracy_index), by = c("iso3", "year")) |>
+  mutate(region = factor(region)) |>
+  arrange(iso3, year)
+
+write_csv(panel, file.path(out_dir, "merged-panel-2014-2024.csv"))
+glimpse(panel)
+```
+::: {.callout-note appearance="minimal"}
+a. Set up the data as a wide matrix of countries $\times$ measurements (as in Figure 11.6).
+:::
+
+```{r}
+head(panel)
+```
+
+Looking at the current shape of the data, it's in long-format (the time axis, `year`, is a single column). We can reshape this into a wide format:
+
+```{r}
+id_cols <- c("country_name", "iso3", "region")
+value_cols <- c("primary_completion_rate", "gni_per_capita_ppp", "gini_index", "democracy_index")
+
+panel_wide <- panel |> pivot_wider(
+  id_cols = all_of(id_cols),
+  names_from = "year",
+  values_from = all_of(value_cols),
+  names_glue = "y{year}_{.value}",
+  names_vary = "slowest"
+  )
+
+head(panel_wide)
+```
+
+::: {.callout-note appearance="minimal"}
+b. Set up the data as two matrices as in Figure 11.7: a long matrix with $JK$ rows with all the measurements, and a matrix with $J$ rows, with information on each country.
+:::
+
+
+::: {.callout-note appearance="minimal"}
+c. Write a multilevel regression as in (11.5)-(11.7). Explain the meaning of all the variables in the model.
+:::
+
 ## E3
+
+3. The folder `olympics` has seven judges' ratings of seven figure skaters (on two criteria: "technical merit" and "artistic impression") from the 1932 Winter Olympics.
+
+::: {.callout-note appearance="minimal"}
+a. Construct a 7x7x2 array of the data (ordered by skater, judge, and judging criterion.)
+:::
+
+::: {.callout-note appearance="minimal"}
+b. Reformulate the data was 98x4 array (similar to the top table in Figure 11.7), where the first two columns are the technical merit and artistic impression scores, the third column is a skater ID, and the fourth column is a judge ID.
+:::
+
+::: {.callout-note appearance="minimal"}
+c. Add another column to this matrix representing an indicator variable that equals 1 if the skater and judge are from the same country, or 0 otherwise.
+:::
 
 ## E4
 
+4. The folder `cd4` has CD4 percentages for a set of young children with HIV who were measured several times over a period of two years.
+
+```{r}
+cd4 <- read_csv("./data/cd4/allvar.csv", show_col_types = FALSE)
+
+head(cd4)
+```
+
+What do the columns mean in this dataset? See below, thanks again Gemini!
+
+
+| Column | Level | Source | Meaning |
+| :--- | :--- | :--- | :--- |
+| `VISIT` | Visit | `allvar.csv` | Scheduled visit index for the child (for example `1`, `4`, `7`, `10`, `13`, `16`). |
+| `newpid` | Child | `allvar.csv` | Patient ID number grouping repeated visits from the same child. |
+| `VDATE` | Visit | `allvar.csv` | Calendar date of the visit (`M/D/YYYY`). |
+| `CD4PCT` | Visit | `allvar.csv` | CD4 cell percentage at that visit (share of lymphocytes that are CD4 cells). |
+| `arv` | Visit | `allvar.csv` | Antiretroviral medication status at that visit (`0` = not taking it, `1` = taking it). |
+| `visage` | Visit | `allvar.csv` | Child's age in years at that specific visit. |
+| `treatmnt` | Child | `allvar.csv` | Treatment assignment (`1` = control group, `2` = zinc treatment group). |
+| `CD4CNT` | Visit | `allvar.csv` | Raw (untransformed) CD4 cell count at that visit. |
+| `baseage` | Child | `allvar.csv` | Child's age in years at the initial (baseline) visit. |
+| `t` | Visit | Derived (`covBM::cd4`) | Elapsed time in years since the child's first visit (`visage - baseage`). |
+| `sqrtcd4` | Visit | Derived (`covBM::cd4`) | Square root of `CD4CNT`, used to reduce right-skewness in raw counts. |
+
+We can see that this table refers to two derived columns that aren't in the original `allvar.csv`. We'll go ahead and derive them as well.
+
+```{r}
+cd4 <- cd4 |> 
+  mutate(t = visage - baseage,
+         sqrtcd4 = sqrt(CD4CNT),
+         sqrtcd4pct = sqrt(CD4PCT),
+         treat = treatmnt - 1)
+```
+
+::: {.callout-note appearance="minimal"}
+a. Graph the outcome (the CD4 percentage, on the square root scale), for each child as a function of time.
+:::
+
+First, we create a time variable from the difference between visit and base age; then we filter out the invalid variables (for plotting purposes), and then we plot.
+
+Just for context, CD4 cell percentage is the share of lymphocytes that are CD4 T-cells, a key marker of immune status in HIV, so a higher percentage generally points to a better prognosis for children living with HIV.
+
+```{r}
+cd4 |> 
+  # Filter out data without a time variable or a valid CD4PCT variable.
+  filter(!is.na(t), !is.na(CD4PCT), CD4PCT >= 0) |>
+  # Plot valid data.
+  ggplot(aes(x=t, y=sqrtcd4pct, group=newpid)) +
+  geom_line(alpha=0.4) +
+  geom_point() +
+  labs(
+    x = "Time since baseline (years)",
+    y = expression(sqrt("CD4 percentage"))
+  ) +
+  ggtitle("Sqrt of CD4 percentage for each child as a function of time (visage-baseage)") +
+  theme_minimal()
+```
+
+::: {.callout-note appearance="minimal"}
+b. Each child's data has a time course that can be summarized by a linear fit. Estimate these lines and plot them for all the children.
+:::
+
+Okay, so `ggplot2` has a function that we can use to estimate linear regressions for each child. I don't know how one would do this easily otherwise (I can't possibly imagine estimating... 200+ regressions and storing the variables? Okay, well, I can, it actually isn't too hard but it just *seems* like a lot.)
+
+```{r}
+cd4 |> 
+  # Filter out data without a time variable or a valid CD4PCT variable.
+  filter(!is.na(t), !is.na(CD4PCT), CD4PCT >= 0) |>
+  # Filter out data with less than 2 observations so linear regression is identifiable.
+  group_by(newpid) |>
+  filter(dplyr::n_distinct(t) >= 2) |>
+  ungroup() |>
+  # Plot valid data.
+  ggplot(aes(x=t, y=sqrtcd4pct, group=newpid)) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, linewidth = 0.4, alpha = 0.4) +
+  labs(
+    x = "Time since baseline (years)",
+    y = expression(sqrt("CD4 percentage"))
+  ) +
+  ggtitle("Fitted linear regression of sqrt(CD4PCT) for each child as a function of time (visage-baseage)")
+```
+
+::: {.callout-note appearance="minimal"}
+c. Set up a model for all the children's slopes and intercepts as a function of the treatment and age at baseline. Estimate this model using the two-step procedure-first estimate the intercept and slope separately for each child, then fit the between child-models using the point estimates from the first step.
+:::
+
+Okay, I guess it was inevitable that it would make me estimate them all explicitly lol. So here we go. 
+
+First, I'll lay out the model we are estimating. Level 1 is a within-patient regression of the outcome against time:
+
+$$
+y_{i} = \alpha_{j[i]} + \beta_{j[i]} \text{t}_{i} + \varepsilon_{i}
+$$
+
+Level 2 consists of two regressions: a between-patient slope regression and a between-patient intercept regression of the level-1 coefficients, against patient `baseage` and `treat` assignment.
+
+$$
+\alpha_j = \gamma_0^\alpha + \gamma_1^\alpha \text{baseage}_j + \gamma_2^\alpha \text{treat}_j + \eta_j^\alpha \\
+\beta_j = \gamma_0^\beta + \gamma_1^\beta \text{baseage}_j + \gamma_2^\beta \text{treat}_j + \eta_j^\beta
+$$
+
+Here is the code for Level 1:
+
+```{r}
+# Create patient-level dataset
+patients <- cd4 |>
+  dplyr::filter(!is.na(newpid),
+    !is.na(t),
+    !is.na(CD4PCT),
+    CD4PCT >= 0) |>
+  dplyr::group_by(newpid, baseage, treat) |>
+  summarize(n_times = dplyr::n_distinct(t),
+            .groups = "drop") |>
+  filter(n_times >= 2) |>
+  mutate(intercept=NA_real_, slope=NA_real_)
+
+# Function to fit regression and save coefs for a given PID.
+fit_pid_reg <- function(pid) {
+  pid_data <- cd4 |> 
+    filter(newpid==pid,
+      !is.na(t),
+      !is.na(CD4PCT),
+      CD4PCT >= 0) |>
+    dplyr::select(t, sqrtcd4pct, newpid)
+  
+  pid_reg <- lm(sqrtcd4pct ~ t, data=pid_data)
+  
+  c(intercept=coef(pid_reg)[["(Intercept)"]], slope=coef(pid_reg)[["t"]])
+}
+
+# Loop fitting function for all pids.
+for (id in patients$newpid) {
+  patients[patients$newpid==id, c("intercept", "slope")] <- as.list(fit_pid_reg(id))
+}
+
+head(patients)
+```
+
+We now have the slope and intercept estimated separately for each child. Now, to fit Level 2, the between-child models.
+
+```{r}
+# Predict slope using baseage and treat
+slope_reg <- lm(slope ~ baseage + treat, data=patients)
+summary(slope_reg)
+```
+
+Doing a quick check on the residuals vs. the fitted values, I would say there isn't any huge concern that shows up. I would, however, note that there are some very large negative residuals meaning that there are observations that are being predicted very poorly by the regression - these could be impacting the regression fit overall. 
+
+We could debug this further by examining the underlying patient visit records for the patients with high residuals. One hypothesis is that this could be due to patients that have less visit data (e.g $n=2$), meaning the patient-level regression would be noisier and cause it to not fit as well in the overall between-patient regression.
+
+```{r}
+# Plot the residuals
+res <- resid(slope_reg)
+sd_res <- sigma(slope_reg)
+max_res <- max(abs(res))
+y_pred <- fitted(slope_reg)
+res_df <- tibble(ypred = y_pred, res = res)
+
+res_df |> ggplot(aes(x=y_pred, res)) +
+  geom_point() +
+  ylim(c(-1.1 * max_res, 1.1 * max_res)) +
+  geom_hline(yintercept=c(-sd_res, sd_res), linetype='dashed', alpha=0.4) +
+  geom_hline(yintercept=c(-2*sd_res, 2*sd_res), linetype='dashed', color='blue', alpha=0.8) +
+  ggtitle("Fitted values vs. residuals")
+```
+
+A simple interpretation of the output of the slope regression: 
+
+* None of the coefficients are statistically significant, so the evidence is low that a child's slope (Relationship between CD4 percentage and time) is related to the treatment.
+* This is a "small-ish" sample, $n=224$, which contributes to the high uncertainty in the coefficient estimates.
+* Putting the uncertainty aside, we estimate that holding `baseage` constant, being assigned to zinc treatment (`treat=1`) vs. control (`treat=0`) decreases the slope by 0.14, which points to a faster decline, which implies an ineffective treatment. However, we point again to the extreme uncertainty in this result, so it is not reliable.
+
+```{r}
+# Predict regression using baseage and treatmnt
+intercept_reg <- lm(intercept ~ baseage + treat, data=patients)
+summary(intercept_reg)
+```
+
+Doing a quick check on the residuals vs. the fitted values, again, I would say there isn't any huge concern that shows up.
+
+```{r}
+# Plot the residuals
+res <- resid(intercept_reg)
+sd_res <- sigma(intercept_reg)
+max_res <- max(abs(res))
+y_pred <- fitted(intercept_reg)
+res_df <- tibble(ypred = y_pred, res = res)
+
+res_df |> ggplot(aes(x=y_pred, res)) +
+  geom_point() +
+  ylim(c(-1.1 * max_res, 1.1 * max_res)) +
+  geom_hline(yintercept=c(-sd_res, sd_res), linetype='dashed', alpha=0.4) +
+  geom_hline(yintercept=c(-2*sd_res, 2*sd_res), linetype='dashed', color='blue', alpha=0.8) +
+  ggtitle("Fitted values vs. residuals")
+```
+A simple interpretation of the output of the intercept regression: 
+
+* The `baseage` coefficient is significant and estimates that for each additional unit of `baseage` on a patient, the intercept changes by -0.12; in human words - the older a patient is when we start tracking, the worse their predicted immune function (the intercept) is at baseline ($t=0$). 
+* The `treatmnt` coefficient is not significant, but estimates that the zinc treatment group has a 0.30 higher baseline at ($t=0$) compared to the control group. This is a bit hard to interpret, because we don't expect the treatment to impact the *actual* baseline, so it could point to some imbalance between the groups.
 
 :::
