@@ -1,0 +1,43 @@
+---
+title: "Chapter 6 - Generalized linear models"
+output: html_document
+execute:
+  out-width: "100%"
+  fig-width: 20
+  fig-height: 5
+format:
+  html:
+    fontsize: 0.9em
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_knit$set(root.dir = "~/Development/da-using-mulitlevel-and-hierarchical-models/src/da_using_multilevel_and_hierarchical_models/")
+knitr::opts_chunk$set(
+  fig.width = 12,
+  fig.height = 5
+)
+
+library(dplyr)
+library(ggplot2)
+library(patchwork)
+library(arm)
+library(scales)
+library(foreign)
+library(tidyr)
+```
+
+
+
+# E1,2,3
+
+1.
+
+
+# E4,5,6
+
+
+# E7,8,9
+
+
+# E10,11
