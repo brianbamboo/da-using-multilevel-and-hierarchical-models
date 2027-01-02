@@ -28,6 +28,9 @@ library(foreign)
 library(tidyr)
 library(readr)
 library(stringr)
+library(fastDummies)
+library(janitor)
+library(lme4)
 ```
 
 # Checklist

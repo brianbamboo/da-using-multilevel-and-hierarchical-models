@@ -28,12 +28,15 @@ library(foreign)
 library(tidyr)
 library(readr)
 library(stringr)
+library(fastDummies)
+library(janitor)
+library(lme4)
 ```
 
 # Checklist
 
-- [ ] Exercise 1
-- [ ] Exercise 2
+- [x] Exercise 1
+- [x] Exercise 2
 - [x] Exercise 3
 - [x] Exercise 4
 - [ ] Clean up content
@@ -49,10 +52,23 @@ library(stringr)
 1.  The file `apt.dat` in the folder `rodents` contains data on rodent infestation in a sample of New York City apartments (see codebook `rodents.doc`). The file `dist.dat` contains data on the 55 "community districts" (neighborhoods) in the city.
 
 ```{r}
-apt <- read.table("./data/rodents/apt.dat", header = TRUE, quote = "", comment.char = "")
+apt <- read.table("./data/rodents/apt.dat", header = TRUE, quote = "\"", comment.char = "")
 head(apt)
 str(apt)
 ```
+
+Before working on part a, I need to understand what these columns mean - Gemini provided me with the data dictionary.
+
+
+| Column | Level | Range / Type | Meaning |
+| :--- | :--- | :--- | :--- |
+| `y` | Apartment | `0`–`1` (`1963` `NA`s) | Binary rodent outcome (`rodent2`: `1` = rodents observed, `0` = none). |
+| `defects` | Apartment | `0`–`9` (numeric) | Composite housing-defects score summing imputed `extwin4_2`, `extflr5_2`, `intcrack2`, `inthole2`, `intleak2`, `intpeel_cat`, `dilap`, and `1 - struct`. |
+| `poor` | Apartment | `1`–`8` (numeric) | Composite poverty score summing imputed `poverty`, `povertyx2`, `board2`, `subsidy`, and recoded `housing` (`3 → 1`, `4 → 2`, `2 → 3`, `1 → 4`); higher values indicate greater poverty/assistance. |
+| `race` | Apartment | `1`–`7` (integer) | Categorical householder race/ethnicity code. |
+| `floor` | Apartment | `1`–`10` (numeric) | Imputed `unitflr2` (unit floor condition/defect variable, not building story number). |
+| `dist` | District | `1`–`55` (integer) | NYC sub-borough / community district ID (`cd`, `55` districts). |
+| `bldg` | Building | `1`–`9034` (integer) | Reconstructed building ID (up to 4 apartments per building sharing `numunits`, `stories`, `cd`, `extwin4_2`, `extflr5_2`, `old`, and `dilap`). |
 
 ::: {.callout-note appearance="minimal"}
 a.  Write the notation for a varying intercept multilevel logistic regression (with community districts as the groups) for the probability of rodent infestation using the individual-level predictors but no group-level predictors.
@@ -60,17 +76,50 @@ a.  Write the notation for a varying intercept multilevel logistic regression (w
 
 Using classical regression notation, the model is:
 
-\$\$ \text{Pr}(y_i=1) = \text{logit}\^{-1}(X_i\beta + \alpha\_{j\[i\]}) \quad \text{for }i = 1, ..., n
+$$ \text{Pr}(y_i=1) = \text{logit}^{-1}(X_i\beta + \alpha_{j[i]}) \quad \text{for }i = 1, ..., n$$ 
 
-\$\$ where $\alpha_{j[i]}$ represents the group-level random effects for the community district $j$ that is associated with observation $i$. The group-level random effects have the following distribution:
+where $\alpha_{j[i]}$ represents the group-level random effects for the community district $j$ that is associated with observation $i$. 
+
+The predictors aren't written out here, but from the table, the individual-level predictors that are included in $X$ are `defects`, `poor`, `race`, `floor`. As a categorical variable, `race` will be converted to a set of dummy variables with a baseline level excluded. `bldg` can be included but is technically another group-level predictor so we won't specify it here.
+
+The group-level random effects have the following distribution:
 
 $$
-\alpha_j \sim N(U_j\gamma, \sigma^2_\alpha) \quad \text{for }j = 1, ..., 20
-$$ In other words, the mean of each group's random effect is a linear combination of the group-level predictors and a coefficient vector plus some group-level variation $\sigma^2_\alpha$ (normally distributed around zero).
+\alpha_j \sim N(\mu_0, \sigma^2_\alpha) \quad \text{for }j = 1, ..., 55
+$$ 
+
+where $\mu_0$ represents the district-level residual mean (after subtracting away variance explained by the individual-level predictors).
+
+This is equivalent to the following model (where each observation is a district):
+$$\alpha_j = \mu_0 + \eta_j, \quad \eta_j \sim N(0, \sigma_\alpha^2)$$
 
 ::: {.callout-note appearance="minimal"}
 b.  Expand the model in (a) by including the variables in `dist.dat` as group-level predictors.
 :::
+
+Reading in the file, here are the columns:
+
+
+| Column | File | Level | Formula in script | Meaning |
+| :--- | :--- | :--- | :--- | :--- |
+| `dist.defects` | `dist.dat` | District (`55` rows) | District mean of `extwin4_2_Mean + extflr5_2_Mean + inthole2_Mean + intleak2_Mean + dilap_Mean + (1 - struct_Mean)` | Average district-level housing-defects score (omits `intcrack2` and `intpeel_cat` compared with apartment-level `defects`, using the `*_Mean` columns directly with no missingness). |
+| `dist.poor` | `dist.dat` | District (`55` rows) | District mean of `poverty_Mean + povertyx2_Mean + pubhous_Mean + (1 - ownhous_Mean) + board2_Mean` | Average district-level poverty score (swaps `subsidy` and recoded `housing` from apartment-level `poor` for `pubhous_Mean` and `1 - ownhous_Mean`). |
+
+
+```{r}
+dist <- read.table("./data/rodents/dist.dat", header = TRUE, quote = "\"", comment.char = "")
+head(dist)
+str(dist)
+```
+
+In this exercise, it doesn't look like we're really being asked to *run* a regression at all, but just to define the multilevel model.
+
+Basically, we are expanding the group-level random effects to show more detail:
+
+$$
+\alpha_j = \gamma_0 + \gamma_1 \text{dist.defects}_j + \gamma_2 \text{dist.poor}_j +\eta_j, \quad \eta_j \sim N(0, \sigma_\alpha^2)
+$$
+So this defines the district-level group-effect as linear in the predictors `dist.defects` and `dist.poor`, with normally distributed errors around zero with constant variance.
 
 ## E2
 
@@ -238,6 +287,7 @@ panel <- completion |>
 write_csv(panel, file.path(out_dir, "merged-panel-2014-2024.csv"))
 glimpse(panel)
 ```
+
 ::: {.callout-note appearance="minimal"}
 a. Set up the data as a wide matrix of countries $\times$ measurements (as in Figure 11.6).
 :::
@@ -267,10 +317,60 @@ head(panel_wide)
 b. Set up the data as two matrices as in Figure 11.7: a long matrix with $JK$ rows with all the measurements, and a matrix with $J$ rows, with information on each country.
 :::
 
+As a reminder: $J$ represents the number of countries, and $K$ represents the number of time periods. We won't break out $R$, the number of regions, but noting that we could (this will also be noted in our model for part c).
+
+```{r}
+length(unique(panel$country_name)) # J = 173
+length(unique(panel$year)) # K = 11
+173 * 11
+```
+
+Given the values for J and K, we expect 1903 rows in the output matrix. 
+
+```{r}
+panel
+```
+
+Oh well, what do you know. Gemini already helped us load this in the pre-work. So we don't have to do much else for the first part. But we can set up a country-level matrix. We didn't pull any other fixed country-level predictors, so we can just include the region indicators as described in the original problem statement.
+
+```{r}
+panel |>
+  dplyr::distinct(country_name, region) |>
+  fastDummies::dummy_cols(
+    select_columns = "region",
+    remove_first_dummy = FALSE,
+    remove_selected_columns = TRUE
+  ) |>
+  # Some fancy voodoo to rename the columns
+  dplyr::rename_with(
+    janitor::make_clean_names,
+    .cols = dplyr::starts_with("region_")
+  )
+```
+
+There we go! A 173-row matrix with region indicators.
 
 ::: {.callout-note appearance="minimal"}
 c. Write a multilevel regression as in (11.5)-(11.7). Explain the meaning of all the variables in the model.
 :::
+
+The first level of the regression is at the observation (country-year) level. $\alpha_{j[i]}$ represents the country-level random effects (which contain a nested region-level random effect), and $\gamma_{k[i]}$ represents the time-level random effects.
+
+$$y_i = X_i\beta + \alpha_{j[i]} + \gamma_{k[i]} + \varepsilon_i, \quad \text{for } i = 1, ..., n_1, \quad \varepsilon_i \sim N(0, \sigma^2)$$
+
+The second-level of the regression contains two models - the first is at the country-level, where $\alpha_j$ represents the group-level random effects for country $j$. $U_j$ represents the country-level predictors, and $b_{r[j]}$ represents the region-level random effects.
+
+$$\alpha_j = U_ja + b_{r[j]} + e_j, \quad \text{for } j=1, ...,  n_2, \quad e_j \sim N(0, \sigma_\alpha^2)$$
+
+The second is at the time-level, where $\gamma_k$ represents the group-level random effects for time $k$ that do not vary across countries and $V_k$ represents the time-level predictors.
+
+$$\gamma_k \sim N(V_kg, \sigma_\gamma^2) $$
+
+The third-level of the regression is at the region-level, where $b_r$ represents the region-level random effects for region $r$ and $W_r$ represents the region-level predictors. As mentioned above, we don't really have region-level predictors in the data we pulled. But we are specifying this because it could be *possible*.
+
+$$b_r \sim N(W_rh, \sigma_r^2)$$
+
+Man, I'll be honest - that was a bit gnarly. But great practice! I feel like I have a good grasp of nested and non-nested structures for multilevel models now and how they should be modeled and written out.
 
 ## E3
 
