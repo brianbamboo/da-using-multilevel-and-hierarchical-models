@@ -36,10 +36,10 @@ library(lme4)
 # Checklist
 
 - [ ] Exercise 1
-- [ ] Exercise 2
+- [x] Exercise 2
 - [ ] Exercise 3
 - [ ] Exercise 4
-- [ ] Exercise 5
+- [x] Exercise 5
 - [ ] Exercise 6
 - [ ] Exercise 7
 - [ ] Exercise 8
@@ -56,36 +56,291 @@ library(lme4)
 
 ## E1
 
-1. Using data of your own that are appropriate for a multilevel model, write the model in the five ways discusse din Section 12.5.
+1. Using data of your own that are appropriate for a multilevel model, write the model in the five ways discussed in Section 12.5.
 
 ## E2, 3, 4
 
 2. Continuing with the analysis of the CD4 data from Exercise 11.4:
 
+First, we'll load the data using the same code as we used in Exercise 11.4:
+
+```{r}
+cd4 <- read_csv("./data/cd4/allvar.csv", show_col_types = FALSE)
+head(cd4)
+```
+
+What do the columns mean in this dataset? See below, thanks again Gemini!
+
+
+| Column | Level | Source | Meaning |
+| :--- | :--- | :--- | :--- |
+| `VISIT` | Visit | `allvar.csv` | Scheduled visit index for the child (for example `1`, `4`, `7`, `10`, `13`, `16`). |
+| `newpid` | Child | `allvar.csv` | Patient ID number grouping repeated visits from the same child. |
+| `VDATE` | Visit | `allvar.csv` | Calendar date of the visit (`M/D/YYYY`). |
+| `CD4PCT` | Visit | `allvar.csv` | CD4 cell percentage at that visit (share of lymphocytes that are CD4 cells). |
+| `arv` | Visit | `allvar.csv` | Antiretroviral medication status at that visit (`0` = not taking it, `1` = taking it). |
+| `visage` | Visit | `allvar.csv` | Child's age in years at that specific visit. |
+| `treatmnt` | Child | `allvar.csv` | Treatment assignment (`1` = control group, `2` = zinc treatment group). |
+| `CD4CNT` | Visit | `allvar.csv` | Raw (untransformed) CD4 cell count at that visit. |
+| `baseage` | Child | `allvar.csv` | Child's age in years at the initial (baseline) visit. |
+| `t` | Visit | Derived (`covBM::cd4`) | Elapsed time in years since the child's first visit (`visage - baseage`). |
+| `sqrtcd4` | Visit | Derived (`covBM::cd4`) | Square root of `CD4CNT`, used to reduce right-skewness in raw counts. |
+
+We can see that this table refers to two derived columns that aren't in the original `allvar.csv`. We'll go ahead and derive them as well.
+
+```{r}
+cd4 <- cd4 |> 
+  mutate(t = visage - baseage,
+         sqrtcd4 = sqrt(CD4CNT),
+         sqrtcd4pct = sqrt(CD4PCT),
+         treat = treatmnt - 1)
+```
+
+::: {.callout-note appearance="minimal"}
+a. Write a model predicting CD4 percentage as a function of time with varying intercepts across children. Fit using `lmer()` and interpret the coefficient for time.
+:::
+
+```{r}
+m1_cd4 <- lmer(sqrtcd4pct ~ t + (1 | newpid), data=cd4)
+display(m1_cd4)
+```
+Interpretation of the coefficient for time:
+* Within a given individual, an additional unit of time $t$ is related, on average, to a decrease of 0.37 in the outcome $sqrt(CD4PCT)$.
+
+::: {.callout-note appearance="minimal"}
+b. Extend the model in (a) to include child-level predictors (that is, group-level predictors) for treatment and age at baseline. Fit using `lmer()` and interpret the coefficients on time, treatment, and age at baseline.
+:::
+
+```{r}
+m2_cd4 <- lmer(sqrtcd4pct ~ t + treat + baseage + (1 | newpid), data=cd4) 
+display(m2_cd4)
+```
+
+Interpretation of the coefficients for time, treatment, and age:
+
+* Holding all other variables constant, an additional unit of time $t$, is related, on average, to a 0.36 decrease in the outcome $sqrt(CD4PCT)$.
+* Holding all other variables constant, the treatment group has a $0.18$ higher baseline (intercept) in the outcome $sqrt(CD4PCT)$.
+* Holding all other variables constant, each additional unit of `baseage` is associated with a $-0.12$ change in baseline (intercept) in the outcome $sqrt(CD4PCT)$.
+
+
+::: {.callout-note appearance="minimal"}
+c. Investigate the change in partial pooling from (a) to (b) both graphically and numerically.
+:::
+
+```{r}
+# Extract variables for m1
+complete_pooling_intercept_m1 <- coef(summary(m1_cd4))["(Intercept)", "Estimate"]
+random_intercepts_m1 <- coef(m1_cd4)$newpid$"(Intercept)"
+cond_se_m1 <- se.ranef(m1_cd4)$newpid
+group_id_m1 <- rownames(coef(m1_cd4)$newpid)
+
+# Create tibble for plotting for m1
+plot_df_m1 <- tibble(newpid = group_id_m1, intercept=random_intercepts_m1, intercept_se=cond_se_m1)
+
+
+# Extract variables for m2
+complete_pooling_intercept_m2 <- coef(summary(m2_cd4))["(Intercept)", "Estimate"]
+random_intercepts_m2 <- coef(m2_cd4)$newpid$"(Intercept)"
+cond_se_m2 <- se.ranef(m2_cd4)$newpid
+group_id_m2 <- rownames(coef(m2_cd4)$newpid)
+
+# Create tibble for plotting for m2
+plot_df_m2 <- tibble(newpid = group_id_m2, intercept=random_intercepts_m2, intercept_se=cond_se_m2)
+```
+
+```{r}
+p1 <- plot_df_m1 |>
+  ggplot(aes(x=as.numeric(newpid), y=intercept)) +
+  geom_point() +
+  geom_linerange(
+    aes(ymin=intercept-intercept_se, ymax=intercept+intercept_se), alpha=0.4
+  ) +
+  geom_hline(yintercept=complete_pooling_intercept_m1) +
+  ggtitle("Varying-intercept model, no group predictors") +
+  scale_x_continuous(breaks = scales::breaks_pretty(n = 6)) +
+  theme_minimal()
+
+
+p2 <- plot_df_m2 |>
+  ggplot(aes(x=as.numeric(newpid), y=intercept)) +
+  geom_point() +
+  geom_linerange(
+    aes(ymin=intercept-intercept_se, ymax=intercept+intercept_se), alpha=0.4
+  ) +
+  geom_hline(yintercept=complete_pooling_intercept_m2) +
+  ggtitle("Varying-intercept model, with treat and baseage predictors") +
+  scale_x_continuous(breaks = scales::breaks_pretty(n = 6)) +
+  theme_minimal()
+
+p1 + p2
+```
+
+Graphically, we can see that after adding the additional `treat` and `baseage` predictors, the average intercept at the baseline (for model 2, this is when `treat=0` and `baseage=0`) increases numerically from 4.76 to 5.09. It's a bit hard to see because the change is subtle.
+
+Numerically, after we add the additional predictors, the between-group standard deviation decreases a bit, from 1.40 to 1.37. This is because the additional predictors `treat` and `baseage` work to explain some of the original between-group variation, so after adding these predictors, the between-group (child-level) unexplained variation decreases slightly. 
+
+```{r}
+sigma.hat(m1_cd4)$sigma$newpid
+
+sigma.hat(m2_cd4)$sigma$newpid
+```
+In turn, because between-group variation decreases, partial pooling increases, pulling each child's intercept closer to their own group-level regression outcome:
+
+$$5.09 + 0.18 \text{ treat}_j -0.12\text{ baseage}_j$$
+
+We can also see that the average baseline `sqrtcd4pct` increases numerically from 4.76 to 5.09. This is mainly to offset the negative slope from the new predictor `baseage`.
+
+```{r}
+coef(summary(m1_cd4))["(Intercept)", "Estimate"]
+
+coef(summary(m2_cd4))["(Intercept)", "Estimate"]
+```
+
+::: {.callout-note appearance="minimal"}
+d. Compare results in (b) to those obtained in part (c).
+:::
+
+The book has a typo here, and Gemini thinks we are meant to compare the results from (b) to the results in (a). So let's do that.
+
+```{r}
+display(m1_cd4)
+```
+
+```{r}
+display(m2_cd4)
+```
+
+Comparing a few key attributes:
+
+* Coefficients
+  * The time ($t$) coefficient is practically unchanged (-0.37 to -0.36), because $treat$ and $baseage$ are group-level predictors that do not vary across visits.
+  * The intercept increases from 4.76 to 5.09, where 5.09 represents the baseline at `treat=0` and `baseage=0`. The increase in intercept coefficient and standard error (0.10 to 0.19) is mainly due to having to extrapolate to `baseage=0`, which is far from the center of the data. We would be able to fix this by centering the `baseage` variable before running the regression.
+  * The `treat` coefficient is highly uncertain, with a coefficient value of 0.18 and an SE of 0.18.
+  * The `baseage` coefficient is negative (-0.12), 3 standard errors (0.04) away from zero, telling us that older children start with a lower baseline `sqrtcd4pct`.
+* Standard deviations (and ratio of within-group to between-group standard deviation)
+  * In the second model, adding the additional predictors has the effect of reducing between-group standard deviation by 0.03, while having no impact on the within-group variation. As mentioned before, the net effect of this decrease is that the varying intercepts will increase partial pooling ever-so-slightly towards the group-specific regression $5.09 + 0.18 \text{ treat}_j -0.12\text{ baseage}_j$.
+* Deviance + AIC
+  * In the second model, while deviance decreases, AIC increases, suggesting that the increase in model complexity does not warrant the slightly better model fit (we already noted that the decrease in between-group variation is slight).
+
+---
 
 3. Predictions for new observations and new groups:
 
+::: {.callout-note appearance="minimal"}
+a. Use the model fit from Exercise 12.2(b) to generate simulation of predicted CD4 percentage for each child in the dataset at a hypothetical next time point. 
+:::
 
-4. Posterior predictive checking: continuing the previous exercise
+```{r}
+set.seed(42)
+
+n.sims <- 1000
+sim_m2_cd4 <- sim(m2_cd4, n.sims)
+```
+
+::: {.callout-note appearance="minimal"}
+b. Use the same model fit to generate simulations of CD4 percentages at each of the time periods for a new child who was 4 years old at baseline.
+:::
+
+```{r}
+```
+
+---
+
+4. Posterior predictive checking: continuing the previous exercise, use the fitted model from Exercise 12.2(b) to simulate a new dataset of CD4 percentages (with the same sample size and ages of the original dataset) for the final time point of the study, and record the average CD4 percentage in this sample. Repeat this process 1000 times and compare the simulated distribution to the observed CD4 percentage at the final time point for the actual data.
+
+```{r}
+```
 
 ## E5
 
 5. Using the radon data, include county sample size as a group-level predictor and write the varying-intercept model. Fit this model using `lmer()`.
+
+The varying intercept model is:
+
+$$
+TK
+$$
+
+
+First, using Gemini to help me load the `radon` data.
+
+```{r}
+srrs2 <- read_csv("./data/radon/srrs2.dat", show_col_types = FALSE)
+cty   <- read_csv("./data/radon/cty.dat", show_col_types = FALSE)
+
+radon <- srrs2 |>
+  dplyr::filter(trimws(state) == "MN") |>
+  mutate(
+    fips = as.numeric(stfips) * 1000 + as.numeric(cntyfips),
+    log_radon = log(ifelse(activity == 0, 0.1, activity)),
+    floor = as.numeric(floor)
+  ) |>
+  left_join(
+    cty |>
+      dplyr::filter(trimws(st) == "MN") |>
+      mutate(
+        fips = as.numeric(stfips) * 1000 + as.numeric(ctfips),
+        u = log(as.numeric(Uppm))
+      ) |>
+      dplyr::distinct(fips, .keep_all = TRUE) |>
+      dplyr::select(fips, u),
+    by = "fips"
+  )
+
+head(radon)
+```
+
+Okay, now I need to create the "county-level sample size" column to use as a group-level predictor.
+
+```{r}
+radon <- radon |>
+  group_by(county) |>
+  mutate(county_sample_size = n()) |>
+  ungroup()
+```
+
+
+```{r}
+rad <- lmer(log_radon ~ floor + u + county_sample_size + (1 | county), data=radon)
+display(rad)
+```
+
+```{r}
+coef(summary(rad))
+```
+
+Interpreting the results:
+
+* County sample size has very little association (-0.0019) with the log radon levels. This seems to make sense, why would we expect it to? I suppose it tells us that it doesn't appear that counties with higher radon levels are measuring radon levels more often than counties that have low radon levels.
+  * Gemini note: Holding `floor` and `u` constant, each extra sampled house in a county is associated with -0.0019 lower log_radon (SE = 0.0011, t = -1.77) - tiny per single house (about -0.19 across 100 houses) and still uncertain, so there is only weak evidence that more heavily sampled counties have lower radon.
+
+* Within a county, buildings with a basement have 0.68 higher baseline `log_radon` than buildings without.
+* Every additional unit in log uranium parts per million (`u`) is associated with a 0.68 higher baseline `log_radon`.
+* The intercept coefficient is 1.51, which represents the average baseline when `county_sample_size = 0`, `floor=0`, and `u=0`.
+* The between-county standard deviation is 0.13 compared to the within-county standard deviation of 0.76. This gives us a variance ratio of about 0.03.
+
+```{r}
+(var_ratio <- 0.13**2  / 0.76**2)
+
+1 / var_ratio
+```
+
+This tells us that counties with less than ~34 measurements will be shrunk more strongly towards the group-level prediction, $1.51 + \gamma_1\text{u}_j + \gamma_2 n_j$.
 
 ## E6
 
 6. Return to the beauty and teaching evaluations introduced in Exercise 3.5 and 4.8.
 
 ::: {.callout-note appearance="minimal"}
-a.
+a. Write a varying-intercept model for these data with no group-level predictors. Fit this model using `lmer()` and interpret the results.
 :::
 
 ::: {.callout-note appearance="minimal"}
-b.
+b. Write a varying-intercept model that you would like to fit including three group-level predictors. Fit this model using `lmer()` and interpret the results.
 :::
 
 ::: {.callout-note appearance="minimal"}
-c.
+c. How does the variation in average ratings across instructors compare to the variation in ratings across evaluators for the sme instructor?
 :::
 
 ## E7
@@ -101,7 +356,7 @@ c.
 9. Number of observations and number of groups:
 
 ::: {.callout-note appearance="minimal"}
-a.
+a. Take a simple random sample of one-fifth of the radon data. (You can create this subset using the `sample()` function in R.) Fit the varying-intercept model with floor as an individual-level predictor and log uranium as a county-level predictor, and compare your inferences to what was obtained by fitting the model to the entire dataset. (Compare inferences for the individual- and group-level standard deviations, the slopes for floor and log uranium, the average intercept, and the county-level intercepts.)
 :::
 
 ::: {.callout-note appearance="minimal"}

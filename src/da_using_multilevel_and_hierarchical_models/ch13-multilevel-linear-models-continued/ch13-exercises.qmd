@@ -1,0 +1,51 @@
+---
+title: "Chapter 13 - Multilevel linear models - varying slopes, non-nested models, and othr complexities"
+output: html_document
+execute:
+  out-width: "100%"
+  fig-width: 20
+  fig-height: 5
+format:
+  html:
+    fontsize: 0.9em
+editor: source
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_knit$set(root.dir = "~/Development/da-using-mulitlevel-and-hierarchical-models/src/da_using_multilevel_and_hierarchical_models/")
+knitr::opts_chunk$set(
+  fig.width = 12,
+  fig.height = 5
+)
+
+library(dplyr)
+library(ggplot2)
+library(patchwork)
+library(arm)
+library(scales)
+library(foreign)
+library(tidyr)
+library(readr)
+library(stringr)
+library(fastDummies)
+library(janitor)
+library(lme4)
+```
+
+# Checklist
+
+- [ ] Exercise 1
+- [ ] Exercise 2
+- [ ] Exercise 3
+- [ ] Exercise 4
+- [ ] Exercise 5
+- [ ] Clean up content
+- [ ] Clean up styling
+- [x] Read chapter
+- [ ] Write up Medium post summarizing key takeaways
+
+# Exercises
+
+
+::: panel-tabset
