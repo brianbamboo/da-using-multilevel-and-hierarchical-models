@@ -360,7 +360,7 @@ a. Take a simple random sample of one-fifth of the radon data. (You can create t
 :::
 
 ::: {.callout-note appearance="minimal"}
-b. Repeat setp (a) a few times, with a different random sample each time, and summarize how the estimates vary.
+b. Repeat step (a) a few times, with a different random sample each time, and summarize how the estimates vary.
 :::
 
 ::: {.callout-note appearance="minimal"}
